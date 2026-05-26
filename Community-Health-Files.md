@@ -1,0 +1,144 @@
+# Community health files
+
+GitHub treats a small set of files in an org-level `.github` repo as
+*community defaults* — any other repo in the org that does **not** ship
+its own equivalent inherits these. Because `CCTC-team/.github` is
+private, only private repos in the org inherit; public repos do not.
+
+## What inherits, what doesn't
+
+**Inherited (private repos only):**
+
+- `.github/ISSUE_TEMPLATE/*` and `.github/ISSUE_TEMPLATE/config.yml`
+- `.github/pull_request_template.md`
+- `SECURITY.md`
+- `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SUPPORT.md`, `FUNDING.yml`
+  (the repo does not currently ship these, but if added they would
+  inherit)
+
+**Not inherited — handled separately:**
+
+| Thing | Where it actually lives |
+| --- | --- |
+| **Labels** | `labels.json` synced by workflow — see [[Labels]] |
+| **CODEOWNERS** | Each repo that needs CODEOWNERS must ship its own |
+| **Branch protection / required reviews** | Org-level Rulesets — see [[Branch-Protection-Rulesets]] |
+| **Repo scaffolding** (CI workflows, `.editorconfig`, etc.) | Handled by hand-copying from the closest existing project; no template repos (see deliberate non-decision in `README.md`) |
+
+## Issue templates
+
+All three forms live under [`.github/ISSUE_TEMPLATE/`](https://github.com/CCTC-team/.github/tree/main/.github/ISSUE_TEMPLATE).
+
+### `bug_report.yml`
+
+Fields collected:
+
+- **Severity** (Critical → Low) with patient-safety framing
+- **Environment** (Production / Staging-UAT / Development / Alpha / Beta)
+- **Application / Component** (free-text)
+- **What happened / Steps to reproduce / Expected behaviour**
+- **Browser / OS** (optional)
+- **Patient data acknowledgement** — required checkbox that the
+  reporter has not included PID
+
+Labels auto-applied: `bug`, `triage`.
+
+### `feature_request.yml`
+
+Fields collected:
+
+- **Problem statement / Proposed solution**
+- **Users affected** (multi-select — All, Admins, Trial Admins,
+  Sponsor/Site, Public, Clinicians)
+- **Suggested priority** (Critical → Low; "Critical" is reserved
+  for compliance/system-unusable cases)
+- **Alternatives considered** — including non-development solutions
+
+Labels auto-applied: `enhancement`, `triage`. Note: feature requests
+are deferred during active alpha/beta testing phases until V&V is
+complete.
+
+### `validation.yml`
+
+Records GCP Validation & Verification work — linked from the regulated
+[`CONTRIBUTING-regulated.md`](https://github.com/CCTC-team/.github/blob/main/templates/compliance/CONTRIBUTING-regulated.md)
+as the form to open whenever a PR touches the schema, audit-trail, or
+electronic-signature flow.
+
+Fields collected:
+
+- **Brief description**
+- **User specs** the work traces to
+- **Functional scripts / Test files** that cover it
+- **Pre-review** and **Post-review** checkboxes
+
+Labels auto-applied: `validation`, `triage`.
+
+### `config.yml`
+
+Two effects:
+
+1. `blank_issues_enabled: false` — forces issue creators through one
+   of the three structured forms above.
+2. Adds two **contact links** above the chooser:
+   - **Security vulnerability** → routes to a private security
+     advisory (see `SECURITY.md`)
+   - **Support question** → `mailto:cuh.cctu-ct-prog@nhs.net` for
+     "help using" rather than "defect report"
+
+## Pull request template
+
+[`.github/pull_request_template.md`](https://github.com/CCTC-team/.github/blob/main/.github/pull_request_template.md)
+auto-fills every new PR with these sections:
+
+1. **Summary** — what changed and why, with a `Closes #` line
+2. **Type of change** — checkbox list (bug / feature / refactor / docs
+   / build-CI / security-compliance)
+3. **Testing** — unit / integration / manual coverage checkboxes plus
+   environments tested
+4. **Clinical / compliance checklist** — four mandatory acknowledgements:
+   - No PID in code, tests, fixtures, logs, or screenshots
+   - Audit-trail behaviour preserved
+   - Access control / authorisation reviewed
+   - Changes documented in operations / architecture doc
+5. **Reviewer notes** — focus areas and deploy-time risks
+
+This template is the inherited default. Repos can ship their own
+`pull_request_template.md` to override.
+
+## Security policy (`SECURITY.md`)
+
+[`SECURITY.md`](https://github.com/CCTC-team/.github/blob/main/SECURITY.md)
+governs vulnerability reporting **for every repo in the org**. Key
+points:
+
+- **No public issues for vulnerabilities.** Reports go via the private
+  security advisory route (or `cuh.cctu-ct-prog@nhs.net` if the
+  reporter can't use GitHub).
+- Reports should include: description + impact, repro, affected
+  repo/component/version, suggested remediation.
+- Acknowledgement target: **2 working days**.
+- Patient-data clause: if a vulnerability involves actual or suspected
+  PID exposure, the reporter must also notify the clinical-system
+  owner and the information-governance team out-of-band per the
+  org's incident-response procedure.
+
+## CODEOWNERS (this repo only)
+
+`.github/CODEOWNERS` in this repository protects the org-level files
+themselves — it does **not** propagate. The current rules route every
+file in this repo to `@CCTC-team/CCTC-team-maintainers`, with explicit
+re-statements for governance-sensitive paths:
+
+- `/.github/ISSUE_TEMPLATE/`
+- `/.github/pull_request_template.md`
+- `/SECURITY.md`
+- `/labels.json`
+- `/.github/workflows/`
+- `/scripts/`
+
+Order matters in CODEOWNERS — the last matching pattern wins. The
+restatements ensure that even if the catch-all changed later, the
+governance paths would still resolve to the maintainers team.
+
+If a downstream repo needs CODEOWNERS, it must add its own.

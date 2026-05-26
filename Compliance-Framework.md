@@ -1,0 +1,147 @@
+# Compliance framework — overview
+
+CCTC develops software that handles UK clinical-trial data, trial
+metadata, and personal data. Some of those repos are in scope for
+formal regulatory inspection (MHRA, UK-GDPR, ICH E6(R3), etc.); some
+are not. The compliance framework gives each repo a single,
+machine-readable answer to "what bucket is this in, and what does
+that mean for how we treat it?".
+
+This page is the orientation; details split across:
+
+- [[System-Category-Property]] — the org custom property that drives everything
+- [[Compliance-Schema]] — the `.compliance.yml` schema fields and rules
+- [[Compliance-Check-Workflow]] — the reusable PR-time validator
+- [[Compliance-Drift-Workflow]] — the nightly drift correction
+- [[Branch-Protection-Rulesets]] — how the same property gates merging
+- [[ALCOA-and-Signed-Commits]] — why signed commits sit across all regulated repos
+
+## The four-piece architecture
+
+```
+┌──────────────────────────────────────────────────────────────┐
+│ 1. system_category  (org custom property, schema-defined)    │
+│    critical-trial │ trial-governance │ personal-data │ none   │
+└──────────────────────────────────────────────────────────────┘
+                              │
+            ┌─────────────────┼─────────────────┐
+            ▼                 ▼                 ▼
+┌────────────────────┐ ┌───────────────┐ ┌──────────────────┐
+│ 2. .compliance.yml │ │ 3. Rulesets   │ │ 4. Drift workflow│
+│    in each         │ │    A and B    │ │    nightly       │
+│    regulated repo  │ │    (org-level)│ │    audit + PR    │
+└────────────────────┘ └───────────────┘ └──────────────────┘
+            │
+            ▼
+┌──────────────────────────────────────────────────────────────┐
+│ 5. compliance-check.yml (reusable) — runs on every PR        │
+└──────────────────────────────────────────────────────────────┘
+```
+
+1. **`system_category` (org custom property).** GitHub-native, schema-
+   defined, only org admins can change it. The four allowed values are
+   `critical-trial`, `trial-governance`, `personal-data`, `none`.
+   Topics drift and files can be deleted; a custom property is harder
+   to mutate by accident. Everything downstream reads from this
+   property, not from a file in the repo.
+
+2. **`.compliance.yml` in each regulated repo.** A YAML document
+   validated against [`compliance.schema.json`](https://github.com/CCTC-team/.github/blob/main/compliance.schema.json).
+   `system_category` is restated inside the YAML so the file is
+   self-describing, but the org property is the actual driver — the
+   schema requires them to match.
+
+3. **Org-level rulesets (A and B).** Two JSON definitions in
+   [`rulesets/`](https://github.com/CCTC-team/.github/tree/main/rulesets)
+   keyed off `system_category`. Ruleset A applies to `critical-trial`;
+   Ruleset B to `trial-governance` and `personal-data`. See
+   [[Branch-Protection-Rulesets]].
+
+4. **`compliance-drift.yml` (nightly).** Lists every repo with
+   `system_category != none`, restores any missing scaffolding, and
+   opens a PR per drifted repo. **The PR history is the audit
+   evidence** — drift-fix PRs must not be force-squashed out of
+   existence. See [[Compliance-Drift-Workflow]].
+
+5. **`compliance-check.yml` (reusable, per-PR).** Regulated repos opt
+   in with three lines of YAML. Validates files-present,
+   schema-conformance, README banner, review-in-date, schema-version-
+   supported. See [[Compliance-Check-Workflow]].
+
+## Categories and what they mean
+
+[`README.md`](https://github.com/CCTC-team/.github/blob/main/README.md)
+defines:
+
+| Category | Meaning | Examples |
+| --- | --- | --- |
+| `critical-trial` | Captures, transforms, or validates trial data. Full CSV + ALCOA+ applies. | EDC, IRT/randomisation, data-integrity scripts, REDCap External Modules touching data |
+| `trial-governance` | Trial metadata, no patient data. System validation + document retention apply. | eTMF, CTMS, QMS, project trackers |
+| `personal-data` | Personal data with no trial nexus. UK-GDPR / DPA only. | HR-adjacent tooling, contact databases |
+| `none` | Pure infrastructure. No `.compliance.yml` expected. | Dev tooling, infra repos |
+
+## Regulatory pillars
+
+`.compliance.yml` does not enumerate every regulation paragraph by
+paragraph. Instead it groups them into six **pillars**, each of which
+bundles a related cluster of frameworks. An inspector wants to see
+that you considered each pillar (and ruled out the ones that don't
+apply with a `notes:` explanation) — not that you enumerated every
+paragraph.
+
+| Pillar | Bundles | UK academic posture |
+| --- | --- | --- |
+| `uk-statutory` | UK CT Regs 2004 (as amended by SI 2025/538), UK-GDPR, DPA 2018, NHS-DSPT, HRA Transparency, CAG-S251 (conditional on unconsented PID) | in-scope |
+| `mhra-csv-di` | ICH E6(R3), MHRA GxP-DI, MHRA CSV-for-GCP | in-scope |
+| `infra-security` | Cyber Essentials Plus, ISO 27001 | in-scope |
+| `international-ehr-standards` | 21 CFR Part 11, EU Annex 11 | out-of-scope unless FDA/EMA submission |
+| `eu-ct-regulation` | EU CTR 536/2014 | out-of-scope unless EU sites |
+| `samd-aimd` | MHRA Software/AI as Medical Device | out-of-scope unless system makes clinical decisions |
+
+Pillars with `out-of-scope` status should still appear in
+`.compliance.yml` with a `notes:` field explaining why they were ruled
+out. Silent omission is worse than a clear "considered and excluded".
+
+## Why a "pillars" abstraction rather than listing every reg
+
+CCTC's compliance citation register lives in the QMS / SOPs (a separate
+quality system). Replicating that register inside source control would:
+
+- Force a second round of edits whenever the QMS register changes
+- Create drift between the two over time
+- Tempt people to treat the repo file as authoritative when it isn't
+
+Pillars are the right resolution for a per-repo file: enough to drive
+the validator and signal scope, not so granular that it competes with
+the QMS.
+
+## Schema versioning and migration
+
+`schema_version` in `.compliance.yml` is an **integer**, not a pinned
+constant. The validator's `supported_schema_versions` input declares
+which versions it accepts. The migration ritual for a breaking change:
+
+1. Bump `schema_version` in `compliance.schema.json` and add the new
+   value to `compliance-check.yml`'s `supported_schema_versions`
+   default (keep the old one too).
+2. Drift workflow pushes the new schema into every regulated repo
+   automatically on its next nightly run.
+3. Open PRs against regulated repos to migrate each `.compliance.yml`
+   at the team's pace.
+4. Once every repo is migrated, drop the old version from
+   `supported_schema_versions` to retire it.
+
+Currently the only supported version is `1`.
+
+## What this framework deliberately is not
+
+- **Not an inspector evidence pack.** That lives in the QMS — URS,
+  FS, IQ/OQ/PQ, traceability matrices, training records. The
+  `csv_evidence` field in `.compliance.yml` *points to* that pack;
+  it doesn't replace it.
+- **Not a substitute for review.** Reviewers still have to read
+  what changed. The framework enforces the floor (signed commits,
+  PR-required, schema validation), not the ceiling.
+- **Not retroactive.** Setting `system_category` on a previously
+  unmanaged repo doesn't backfill audit evidence for changes that
+  happened before the property was set.
