@@ -41,6 +41,12 @@ Pick the value carefully — see the table on [[Compliance-Framework]]:
 
 Use `none` (or leave unset) for pure infrastructure.
 
+After the property is set, the next `sync-property-topics.yml` run
+(daily at `23 3 * * *` UTC, or trigger manually with
+`gh workflow run sync-property-topics.yml -f repos="the-repo"`) will
+add the matching topic pill to the repo home page so the category is
+visible at a glance. See [[System-Category-Property]].
+
 ## Step 2 — Let drift run
 
 The nightly schedule (`37 4 * * *` UTC) will pick the repo up. If

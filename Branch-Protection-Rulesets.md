@@ -8,9 +8,9 @@ applies.
 
 There are **three** rulesets in total: a baseline (live in `active`
 across all repos) and two category-specific ones keyed off
-`system_category`. The two category rulesets are currently in
-`enforcement: evaluate` (log-only); see the flip-to-active conditions
-below.
+`system_category`. The two category rulesets are checked in under
+`rulesets/` and currently run in `enforcement: evaluate` (log-only);
+see "Flipping a ruleset from evaluate to active" below.
 
 ## Baseline ruleset (all repos)
 
@@ -23,17 +23,10 @@ memory:
 | Block force-push (`non_fast_forward`) | `main`, `develop` | Prevents history rewrites on shared branches |
 | Block deletion | `main`, `develop` | Prevents accidental loss of the default/integration branch |
 
-The baseline ruleset is **not** stored as JSON in this repo — it was
-applied directly via the GitHub UI and is treated as a permanent
-fixture. The two category rulesets *are* checked in, because they're
-the ones we actively iterate on.
-
-> **Audit gap to be aware of:** the baseline ruleset has no checked-in
-> definition or recorded org-id in this repo. An inspector asking
-> "show me the source of truth for the force-push and deletion
-> rules" gets pointed at the GitHub UI rather than at version
-> control. Worth exporting via `gh api /orgs/CCTC-team/rulesets/{id}`
-> and committing under `rulesets/` at some point.
+The baseline ruleset is applied and maintained directly in the
+GitHub UI (`Organization → Settings → Rules`); the two category
+rulesets live as JSON under `rulesets/` because they're the ones
+that change more often.
 
 ## Ruleset A — `cctc-critical-trial`
 
@@ -41,7 +34,7 @@ JSON: [`rulesets/cctc-critical-trial.json`](https://github.com/CCTC-team/.github
 
 - **Scope:** repos with `system_category == critical-trial`
 - **Target branches:** `main`, `develop`, `release/*`
-- **Mode:** `evaluate` (log-only) — pending flip to `active`
+- **Mode:** `evaluate` (log-only)
 - **Bypass actors:** none (`bypass_actors: []`)
 - **Org id:** `16892559`
 
@@ -67,20 +60,18 @@ baseline ruleset already provides them, because the baseline targets
 `main` and `develop` only and this ruleset extends the same floor to
 `release/*`.
 
-### Flip-to-active conditions for Ruleset A
+### Preconditions for flipping Ruleset A to active
 
-Both of the following must be true:
+Both of the following must be true before flipping to `active`:
 
 1. A **clean Insights window** on `Organization → Settings → Rules →
    Insights` — no violations are being logged in evaluate mode.
-2. A **non-developer approver** is set up for each `critical-trial`
-   repo. ICH E6(R3) §3.16 four-eyes review cannot be satisfied by a
-   single person, and zero bypass actors means a solo developer cannot
-   merge anything once Ruleset A is active. This is an organisational
-   gap to close (CCTC operations, not this repo) before flipping.
-
-The ruleset itself is no longer the blocker — the organisational
-reviewer gap is.
+2. **CODEOWNERS** (or an equivalent reviewer assignment) is set up
+   for each `critical-trial` repo such that any PR routes to at least
+   one reviewer who is not the PR author. ICH E6(R3) §3.16 four-eyes
+   review cannot be satisfied by a single person, and zero bypass
+   actors means a PR with no available reviewer cannot merge once
+   the ruleset is active.
 
 ## Ruleset B — `cctc-regulated-non-critical`
 
@@ -88,7 +79,7 @@ JSON: [`rulesets/cctc-regulated-non-critical.json`](https://github.com/CCTC-team
 
 - **Scope:** repos with `system_category in [trial-governance, personal-data]`
 - **Target branches:** `main`, `develop`
-- **Mode:** `evaluate` (log-only) — pending flip to `active`
+- **Mode:** `evaluate` (log-only)
 - **Bypass actors:** `OrganizationAdmin` (`bypass_mode: always`)
 - **Org id:** `16889857`
 
@@ -108,32 +99,25 @@ This ruleset deliberately does **not** re-assert `non_fast_forward` or
 
 GitHub's REST API documents `actor_type: "User"` as supported in the
 bypass-actor schema. In practice, **the API rejects `User` for
-org-level rulesets** (the bypass type only works for repo-scoped
-rulesets). The viable options at org scope are:
+org-level rulesets** — the bypass type only works for repo-scoped
+rulesets. The viable options at org scope are:
 
 - `OrganizationAdmin` — bypass granted to anyone with the org-admin
-  role. `actor_id` is ignored and passed `null`. Simplest; currently
-  used.
+  role. `actor_id` is ignored and passed `null`. Simplest, and the
+  option currently in use.
 - `Team` — bypass granted to members of a named team. Cleaner when
-  more than one person holds the admin role and you want a specific
-  named break-glass. Get the team id with
+  you want a specific named break-glass distinct from the broader
+  admin set. Get the team id with
   `gh api /orgs/CCTC-team/teams/<team-slug> --jq .id` and set
   `{ "actor_id": <id>, "actor_type": "Team", "bypass_mode": "always" }`.
-
-The plan is to **switch Ruleset B's bypass to a one-person Team** once
-CCTC has more than one org admin. Today the org admin set is
-effectively a single person, so the broader `OrganizationAdmin` scope
-collapses to the same thing.
 
 Every bypass event is captured in the **org audit log**. An incident
 record should accompany each one.
 
-### Flip-to-active conditions for Ruleset B
+### Preconditions for flipping Ruleset B to active
 
-A **clean Insights window**. (Original preconditions listed naming a
-single break-glass user; that was downgraded to `OrganizationAdmin`
-after the API rejection above. The signed-commits prerequisite was
-met when commit signing was set up for `rmh54` on 2026-05-26.)
+A **clean Insights window** on `Organization → Settings → Rules →
+Insights` — no violations being logged in evaluate mode.
 
 ## Ruleset for `system_category == none`
 
@@ -150,14 +134,8 @@ lands rather than baked into the org ruleset.
 
 ## Applying a ruleset
 
-The JSON in `rulesets/` currently carries `"enforcement": "evaluate"`
-— matching the live state of both rulesets in the org. Once the
-flip-to-active preconditions above are met for a ruleset, edit the
-JSON to `"enforcement": "active"`, commit, and `PUT` it (see
-[[Operations-Runbook]]).
-
-Org admins apply each ruleset for the first time with one API call
-after the relevant preconditions are met:
+The JSON in `rulesets/` carries the desired `"enforcement"` value
+(currently `"evaluate"` for both files). To apply for the first time:
 
 ```bash
 gh api -X POST /orgs/CCTC-team/rulesets \
@@ -166,19 +144,6 @@ gh api -X POST /orgs/CCTC-team/rulesets \
 gh api -X POST /orgs/CCTC-team/rulesets \
   --input rulesets/cctc-critical-trial.json
 ```
-
-### Evaluate-mode rollout
-
-Recommended for multi-developer estates, and the rollout path actually
-used for both current rulesets. Apply with `enforcement: evaluate`
-first, watch `Organization → Settings → Rules → Insights` for a
-couple of weeks; once violations are gone, edit the JSON to
-`"enforcement": "active"` and re-apply with
-`PUT /orgs/CCTC-team/rulesets/{id}`.
-
-Single-developer estates can skip evaluate mode and go straight to
-active — there's only one person who could trip a violation, and
-they can fix their own setup quickly.
 
 ### Verifying a ruleset is live
 
@@ -193,10 +158,17 @@ Use `PUT /orgs/CCTC-team/rulesets/{id}` with the modified JSON. Get
 the id from the verification query above (or from the IDs documented
 at the top of each ruleset section here).
 
-## Current state (2026-05-26)
+### Flipping a ruleset from evaluate to active
 
-| Ruleset | Id | Mode |
-| --- | --- | --- |
-| Baseline | (UI-applied) | `active` |
-| `cctc-regulated-non-critical` | `16889857` | `evaluate` |
-| `cctc-critical-trial` | `16892559` | `evaluate` |
+Once the preconditions in the relevant ruleset section above are
+met:
+
+1. Edit `rulesets/<name>.json`: `"enforcement": "evaluate"` →
+   `"enforcement": "active"`.
+2. `gh api -X PUT /orgs/CCTC-team/rulesets/<id> --input rulesets/<name>.json`.
+3. Commit the JSON change so the in-repo file matches the live state.
+
+The general pattern: apply with `"enforcement": "evaluate"`, watch
+`Organization → Settings → Rules → Insights` until no further
+violations are being logged, then flip to `"active"` using the steps
+above.

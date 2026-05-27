@@ -8,16 +8,21 @@ the canonical copy in `CCTC-team/.github` on `main`.
 | Path | Purpose |
 | --- | --- |
 | `README.md` | Narrative overview of the whole repo. Mirrors most of this wiki's content. |
-| `SECURITY.md` | Org-wide vulnerability reporting policy. Inherited by every private repo that does not ship its own. See [[Community-Health-Files]]. |
+| `SECURITY.md` | Org-wide vulnerability reporting policy. Inherited by every repo in the org that does not ship its own. See [[Community-Health-Files]]. |
 | `labels.json` | Canonical label set applied to every repo by the label-sync workflow. See [[Labels]]. |
 | `compliance.schema.json` | JSON Schema for `.compliance.yml`. The drift workflow pushes a copy of this file into every regulated repo. See [[Compliance-Schema]]. |
-| `.gitignore` | Excludes sandbox/agent overlays (host dotfiles bind-mounted by the Claude Code sandbox) and IDE/Claude state. |
+
+## `profile/` — org GitHub home page
+
+| Path | Purpose |
+| --- | --- |
+| `profile/README.md` | Rendered by GitHub on the [organisation home page](https://github.com/CCTC-team). Lists the public REDCap External Modules; the rest of the org's estate is internal. |
 
 ## `.github/` — community defaults for the org
 
-These files are inherited by every other private repo in the org that
-does not define its own equivalent. See [[Community-Health-Files]]
-for the inheritance rules in detail.
+These files are inherited by every other repo in the org (public and
+private) that does not define its own equivalent. See
+[[Community-Health-Files]] for the inheritance rules in detail.
 
 | Path | Purpose |
 | --- | --- |
@@ -33,20 +38,24 @@ for the inheritance rules in detail.
 | Path | Purpose |
 | --- | --- |
 | `.github/workflows/sync-labels.yml` | Nightly + on-change run of [`scripts/sync-labels.sh`](https://github.com/CCTC-team/.github/blob/main/scripts/sync-labels.sh). Uses the `CCTC Label Sync` App token. See [[Labels]] and [[GitHub-Apps]]. |
+| `.github/workflows/sync-property-topics.yml` | Daily + on-change run of [`scripts/sync-property-topics.sh`](https://github.com/CCTC-team/.github/blob/main/scripts/sync-property-topics.sh). Mirrors the org `system_category` property onto each repo as a topic pill so the value is visible on the repo home page. Uses the `CCTC Property Sync` App token. See [[System-Category-Property]] and [[GitHub-Apps]]. |
 | `.github/workflows/compliance-check.yml` | **Reusable** workflow regulated repos opt into via `uses:`. Validates `.compliance.yml`, banner, review date. See [[Compliance-Check-Workflow]]. |
 | `.github/workflows/compliance-drift.yml` | Nightly drift correction; runs [`scripts/compliance-drift.sh`](https://github.com/CCTC-team/.github/blob/main/scripts/compliance-drift.sh) under the `CCTC Compliance Drift` App. See [[Compliance-Drift-Workflow]]. |
+
+All four workflows run on `ubuntu-latest` GitHub-hosted runners.
 
 ## `scripts/`
 
 | Path | Purpose |
 | --- | --- |
 | `scripts/sync-labels.sh` | Idempotent label sync. Iterates `labels.json` and calls `gh label create --force` against each repo. See [[Labels]]. |
+| `scripts/sync-property-topics.sh` | Reads the `system_category` org property and reconciles each repo's topic list so the current value appears as a topic pill on the repo home page. See [[System-Category-Property]]. |
 | `scripts/compliance-drift.sh` | Iterates regulated repos via the `system_category` custom property; restores missing scaffolding and opens (or refreshes) a single drift PR per repo. See [[Compliance-Drift-Workflow]]. |
 
 ## `rulesets/`
 
-Both files are the *final-state* JSON for the org-level rulesets,
-committed in the repo as the source of truth. They are applied via
+Both files are the JSON for the org-level rulesets, committed in the
+repo as the source of truth. They are applied via
 `gh api -X POST /orgs/CCTC-team/rulesets`. See
 [[Branch-Protection-Rulesets]].
 
@@ -55,9 +64,9 @@ committed in the repo as the source of truth. They are applied via
 | `rulesets/cctc-critical-trial.json` | Strictest ruleset. Applies to `system_category == critical-trial`. Targets `main`, `develop`, `release/*`. Zero bypass. |
 | `rulesets/cctc-regulated-non-critical.json` | Applies to `system_category in [trial-governance, personal-data]`. Targets `main`, `develop`. `OrganizationAdmin` bypass. |
 
-> **Note:** both rulesets are currently live in `enforcement: evaluate`
-> (log-only) — see [[Branch-Protection-Rulesets]] for the flip-to-active
-> conditions.
+Both files carry `"enforcement": "evaluate"` (log-only). Flip to
+`"active"` and re-apply with `PUT /orgs/CCTC-team/rulesets/{id}` to
+start blocking. See [[Branch-Protection-Rulesets]].
 
 ## `templates/compliance/` — files pushed into regulated repos
 

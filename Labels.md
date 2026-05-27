@@ -91,9 +91,7 @@ Triggers:
 3. **`workflow_dispatch`** with an optional `repos` input — manual
    run against a subset.
 
-Runner: `[self-hosted, linux, cctc]` (see the CCTC self-hosted runner
-docs; org-hosted-runner credits are exhausted, this is the bridge —
-safe because the `.github` repo is private).
+Runner: `ubuntu-latest` (GitHub-hosted).
 
 The job:
 
@@ -106,10 +104,8 @@ The job:
 4. Runs `./scripts/sync-labels.sh`, optionally passing the
    workflow-dispatch `repos` input
 
-> The `client-id` input replaced `app-id` after the v3 bump — `app-id`
-> is deprecated in v3 of the action. The legacy `ORG_*_APP_ID` secrets
-> were removed when this switch was made; the secret you want is the
-> `_CLIENT_ID` one (`Iv23li…`), not the numeric App ID.
+`actions/create-github-app-token@v3` takes a `client-id` (the
+`Iv23li…` value from the App's settings page), not a numeric App ID.
 
 ## Adding or changing labels
 

@@ -38,9 +38,9 @@ on:
       dry_run:               # boolean, default false
 ```
 
-The cron offset (`:37`) is intentional — nothing else interesting
-runs at 04:37, so the workflow doesn't compete for self-hosted
-runner capacity.
+The cron offset (`:37`) is intentional — it stays clear of the
+top-of-the-hour and on-the-quarter slots where GitHub-hosted runner
+demand spikes.
 
 ## Manual triggers
 
@@ -134,10 +134,7 @@ If `README.md` exists and does not contain the literal
 `compliance:banner`, prepend the banner block followed by a blank
 line, then the existing README contents. Flag: `README banner
 missing`. If `README.md` does not exist at all, the script silently
-skips — adding one is outside the scope of drift. **Known
-limitation:** the no-README case probably warrants a `::warning::`
-annotation so the gap is visible in the run log; it currently passes
-unannotated.
+skips — adding one is outside the scope of drift.
 
 #### File 5 — `CONTRIBUTING-regulated.md` in sync
 
@@ -209,8 +206,7 @@ The App itself needs:
 | Organization → Custom properties | Read | List repos where `system_category != none` |
 
 Step-by-step App provisioning is in
-[`docs/compliance-drift-app-setup.md`](https://github.com/CCTC-team/.github/blob/main/docs/compliance-drift-app-setup.md);
-the App is currently provisioned as App ID `3874883`.
+[`docs/compliance-drift-app-setup.md`](https://github.com/CCTC-team/.github/blob/main/docs/compliance-drift-app-setup.md).
 
 ## Why not just commit straight to `main`?
 

@@ -103,22 +103,26 @@ Summary:
   GitHub. If the badge says **Unverified**, the commit email
   doesn't match a verified email on the GitHub account.
 
-## Self-hosted runners
+## Runner-side signing
 
-A self-hosted runner only needs a signing key if a workflow on it
-performs a **Git CLI push or commit** against a regulated repo:
+The org-automation workflows in this repo run on `ubuntu-latest`
+GitHub-hosted runners and don't need a runner-side signing key —
+each workflow either commits via its GitHub App + Contents API
+(GitHub signs those commits server-side, attributing them to the
+App) or doesn't commit at all (e.g. `sync-property-topics.yml`
+only calls the topics API).
+
+Runner-side signing only becomes a concern if a future workflow
+performs a **Git CLI push or commit** from a runner checkout:
 
 | Workflow pattern | Signing needed on runner? |
 | --- | --- |
-| Commits via a GitHub App and the Contents API (e.g. `sync-labels.yml`, `compliance-drift.yml`) | **No** — GitHub signs these commits server-side; the Verified badge attributes them to the App. |
+| Commits via a GitHub App and the Contents API | **No** — GitHub signs these commits server-side; the Verified badge attributes them to the App. |
 | Runs `git commit && git push` from a runner checkout (auto-formatters, codegen) | **Yes** — set up GPG/SSH signing under the runner-service user. |
 | Read-only or non-pushing steps only (`gh pr create`, `gh issue comment`, tests) | **No** — no commit produced. |
 
-The two workflows in this repo (`sync-labels.yml`,
-`compliance-drift.yml`) both commit via the GitHub App + Contents
-API, so neither needs a runner-side signing key. The drift workflow
-in particular uses `gh auth setup-git` to plumb the App token into
-`git push`, and the resulting commits show as signed by the bot.
+See [`docs/commit-signing-setup.md`](https://github.com/CCTC-team/.github/blob/main/docs/commit-signing-setup.md)
+for the per-runner setup if you ever do need it.
 
 ## Verifying org-wide adoption
 
@@ -136,9 +140,3 @@ gh repo list CCTC-team --no-archived --json name --jq '.[].name' \
 A row reading `false` means the latest commit on `main` is unsigned —
 that author still needs to complete the setup. Run this before
 flipping either category ruleset from `evaluate` to `active`.
-
-## Current state (2026-05-26)
-
-- Commit signing set up for `rmh54` (SSH signing) on 2026-05-26.
-  Sole pusher to regulated repos today. Re-open the rollout when a
-  second developer is added.

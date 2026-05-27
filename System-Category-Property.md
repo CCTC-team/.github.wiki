@@ -96,6 +96,56 @@ auto-stub `.compliance.yml` and the other scaffolding into the repo —
 you don't have to commit the files by hand. See
 [[Onboarding-a-Regulated-Repo]].
 
+## Mirroring the property as a repo topic
+
+Custom properties don't render on the repo home page; topics do. The
+[`sync-property-topics.yml`](https://github.com/CCTC-team/.github/blob/main/.github/workflows/sync-property-topics.yml)
+workflow mirrors `system_category` onto each repo as a topic pill so
+the bucket is visible at a glance from the repo page itself.
+
+Behaviour per repo:
+
+- Property is `none` or unset → the workflow removes any managed
+  topic (`critical-trial`, `trial-governance`, `personal-data`)
+  left over from a previous value, and adds nothing.
+- Property is set to any other value → the matching topic is added
+  to the repo's topic list and any other managed topic is removed.
+
+The set of "managed topics" is discovered at runtime from the property
+schema's `allowed_values`, so editing the schema is the only place
+the list needs to change.
+
+Triggers:
+
+1. **`push` on `main`** when the script or workflow itself changes.
+2. **`schedule: cron "23 3 * * *"`** — daily drift correction, in
+   case someone hand-edits a topic.
+3. **`workflow_dispatch`** with an optional `repos` input — manual
+   run against a subset.
+
+The workflow runs under the `CCTC Property Sync` App, which holds
+`Administration: read & write` (the only scope that permits
+`PUT /repos/{owner}/{repo}/topics`) plus
+`Custom properties: read`. See [[GitHub-Apps]].
+
+Manual run:
+
+```bash
+gh workflow run sync-property-topics.yml                            # all repos
+gh workflow run sync-property-topics.yml -f repos="repo-a repo-b"   # subset
+```
+
+Or locally (requires `gh` authenticated with the same permissions):
+
+```bash
+./scripts/sync-property-topics.sh                # all repos in $ORG
+./scripts/sync-property-topics.sh repo-a repo-b  # specific repos
+```
+
+The script only touches managed topics — any other topics on the
+repo (e.g. language tags, REDCap module markers) are preserved
+exactly as set.
+
 ## Querying the current state
 
 List every repo's property value:
@@ -130,10 +180,10 @@ attempting `PATCH /orgs/.../properties/values` will get
 `403 Resource not accessible by integration` (or `404` if the property
 schema itself isn't visible to them).
 
-The two service Apps (Label Sync, Compliance Drift) only need **read**
-on Custom Properties — they list values, they don't mutate them. The
-Compliance Drift App's permission grant is `Organization → Custom
-properties: read` and nothing broader.
+The service Apps that read this property (Compliance Drift, Property
+Sync) only need **read** on Custom Properties — they list values,
+they don't mutate them. See [[GitHub-Apps]] for the per-App
+permission grant.
 
 ## Changing or removing a value
 
@@ -145,6 +195,8 @@ the repo:
   `none`).
 - Both rulesets stop targeting it (the `repository_property` condition
   in each ruleset only matches the listed non-`none` values).
+- The next `sync-property-topics.yml` run removes the managed topic
+  pill from the repo home page.
 - The `.compliance.yml` file is **not** deleted from the repo — the
   drift workflow does not remove files it once added. Clean it up by
   hand on a regular PR if you want.

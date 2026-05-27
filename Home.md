@@ -6,23 +6,25 @@ single source of truth for org-wide governance: community health files,
 issue labels, branch protection rulesets, and the regulatory compliance
 framework that UK clinical-trial repos opt into.
 
-The repository is **private**, so any defaults documented here propagate
-only to other private repos in the org. Public repos do not inherit from
-a private `.github` repo — that is a GitHub platform rule, not a CCTC
-choice.
+The repository is **public**, so community-health defaults (issue
+templates, PR template, `SECURITY.md`) propagate to every repo in the
+org — public and private alike. GitHub does not propagate a private
+`.github` repo's defaults to public repos, so a public `.github` is
+required for org-wide inheritance.
 
 ## What lives in this repo
 
-The repository carries five logically distinct subsystems. The wiki has
+The repository carries six logically distinct subsystems. The wiki has
 one or more pages for each.
 
 | Subsystem | What it does | Wiki entry point |
 | --- | --- | --- |
+| Org profile | The README rendered on the org's GitHub home page | [[Repository-Layout]] |
 | Community health files | Standard issue templates, PR template, security policy | [[Community-Health-Files]] |
 | Label sync | Pushes a canonical label set to every org repo nightly | [[Labels]] |
 | Compliance framework | Regulatory metadata + reusable PR validator + nightly drift correction for UK CTU repos | [[Compliance-Framework]] |
 | Branch protection | Org-level rulesets keyed off `system_category` | [[Branch-Protection-Rulesets]] |
-| GitHub Apps + runners | App tokens that drive the workflows, executed on self-hosted runners | [[GitHub-Apps]] |
+| GitHub Apps | App tokens that drive the org-wide automation workflows | [[GitHub-Apps]] |
 
 ## If you are a…
 
@@ -56,12 +58,16 @@ one or more pages for each.
 ├── SECURITY.md                     — org-wide vulnerability reporting
 ├── labels.json                     — canonical label set
 ├── compliance.schema.json          — JSON Schema for .compliance.yml
+├── profile/
+│   └── README.md                   — rendered on the org's GitHub home page
 ├── .github/
 │   ├── CODEOWNERS                  — reviewers for this repo only
 │   ├── pull_request_template.md
 │   ├── ISSUE_TEMPLATE/             — bug, feature, validation, config
-│   └── workflows/                  — sync-labels, compliance-check, compliance-drift
-├── scripts/                        — sync-labels.sh, compliance-drift.sh
+│   └── workflows/                  — sync-labels, sync-property-topics,
+│                                     compliance-check, compliance-drift
+├── scripts/                        — sync-labels.sh, sync-property-topics.sh,
+│                                     compliance-drift.sh
 ├── rulesets/                       — JSON definitions of org-level rulesets
 ├── templates/compliance/           — files pushed into regulated repos
 └── docs/                           — narrative documentation (rationale, setup)

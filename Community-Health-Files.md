@@ -2,12 +2,14 @@
 
 GitHub treats a small set of files in an org-level `.github` repo as
 *community defaults* — any other repo in the org that does **not** ship
-its own equivalent inherits these. Because `CCTC-team/.github` is
-private, only private repos in the org inherit; public repos do not.
+its own equivalent inherits these. `CCTC-team/.github` is **public**,
+so the defaults propagate to every repo in the org, public and private
+alike. (A private `.github` repo would only propagate to other private
+repos in the same org — GitHub's platform rule, not a CCTC choice.)
 
 ## What inherits, what doesn't
 
-**Inherited (private repos only):**
+**Inherited (every repo in the org):**
 
 - `.github/ISSUE_TEMPLATE/*` and `.github/ISSUE_TEMPLATE/config.yml`
 - `.github/pull_request_template.md`

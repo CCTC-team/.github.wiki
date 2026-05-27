@@ -46,7 +46,7 @@ All four are optional with sensible defaults:
 
 ## What the validator runs
 
-The `validate` job runs on `[self-hosted, linux, cctc]` with
+The `validate` job runs on `ubuntu-latest` with
 `permissions: contents: read` and walks through seven steps in order
 (the last one runs `if: always()` to surface the metadata regardless
 of outcome):

@@ -1,11 +1,11 @@
 # GitHub Apps
 
-Both org-automation workflows run under installation tokens from
+The org-automation workflows run under installation tokens from
 **org-owned GitHub Apps**, not under `GITHUB_TOKEN`. The `GITHUB_TOKEN`
 issued to a workflow can only act on the repo the workflow lives in;
 to act across the whole org you need an App installed across the org.
 
-There are **two** Apps in play, each scoped to exactly what its
+There are **three** Apps in play, each scoped to exactly what its
 workflow needs.
 
 ## 1. `CCTC Label Sync`
@@ -26,18 +26,12 @@ Org secrets:
   contents (whole file including header/footer lines). Visibility:
   PRIVATE.
 
-The legacy `ORG_LABEL_SYNC_APP_ID` secret (numeric App ID, used with
-the deprecated `app-id` input on `actions/create-github-app-token@v2`
-and earlier) was **removed** when the workflow moved to
-`create-github-app-token@v3` with `client-id`.
-
 ## 2. `CCTC Compliance Drift`
 
 | Property | Value |
 | --- | --- |
 | Used by | [`.github/workflows/compliance-drift.yml`](https://github.com/CCTC-team/.github/blob/main/.github/workflows/compliance-drift.yml) |
 | App ID | `3874883` |
-| Permissions | See below — strictly narrower than label-sync, but covering different scopes |
 | Installation scope | All repositories in `CCTC-team` |
 | Webhook | Disabled |
 
@@ -53,19 +47,42 @@ Org secrets:
 - `ORG_COMPLIANCE_DRIFT_APP_CLIENT_ID` — Client ID, PRIVATE.
 - `ORG_COMPLIANCE_DRIFT_APP_PRIVATE_KEY` — `.pem` contents, PRIVATE.
 
-## Why two Apps, not one
+## 3. `CCTC Property Sync`
 
-Label Sync has `Issues: write` only. Compliance Drift needs Contents
-and Pull Requests at read & write, plus Custom Properties at read.
-Two Apps means:
+| Property | Value |
+| --- | --- |
+| Used by | [`.github/workflows/sync-property-topics.yml`](https://github.com/CCTC-team/.github/blob/main/.github/workflows/sync-property-topics.yml) |
+| Installation scope | All repositories in `CCTC-team` |
+| Webhook | Disabled |
+
+| Permission | Access | Why |
+| --- | --- | --- |
+| Repository → Administration | Read & Write | `PUT /repos/{owner}/{repo}/topics` requires admin scope |
+| Repository → Metadata | Read | Mandatory baseline for any App |
+| Organization → Custom properties | Read | Read the `system_category` value for each repo |
+
+Org secrets:
+
+- `ORG_PROPERTY_SYNC_APP_CLIENT_ID` — Client ID, PRIVATE.
+- `ORG_PROPERTY_SYNC_APP_PRIVATE_KEY` — `.pem` contents, PRIVATE.
+
+## Why three Apps, not one
+
+Each App holds the narrowest permission set its workflow needs:
+
+- **Label Sync** — `Issues: read & write` only.
+- **Compliance Drift** — `Contents` + `Pull requests` at read & write,
+  plus `Custom properties` read.
+- **Property Sync** — `Administration: read & write` (the only way to
+  edit a repo's topics), plus `Custom properties` read.
+
+Splitting them gives three operational benefits:
 
 - The audit log shows which App made which change.
-- Either App can be revoked without affecting the other.
-- The blast radius of a compromised key is bounded to the App's
-  permission set.
-
-Combining them into one App would broaden the label-sync workflow's
-effective permissions for no operational benefit.
+- Any App can be revoked without affecting the others.
+- The blast radius of a compromised key is bounded to that App's
+  permission set — `Administration: write` in particular is broad
+  and we want it isolated.
 
 ## App provisioning
 
@@ -88,7 +105,7 @@ The shape of the work is the same for any future Apps:
 
 ## Token minting in workflows
 
-Both workflows use `actions/create-github-app-token@v3`:
+All three workflows use `actions/create-github-app-token@v3`:
 
 ```yaml
 - name: Generate app token
@@ -107,10 +124,9 @@ Both workflows use `actions/create-github-app-token@v3`:
 
 Notes:
 
-- **`client-id`, not `app-id`.** `app-id` is deprecated in v3 of the
-  action. Provide the `Iv23li…` Client ID from the App's settings
-  page, not the numeric App ID. (The numeric App ID is recorded in
-  this wiki for reference only; the workflows don't use it.)
+- The `client-id` input takes the App's `Iv23li…` Client ID from its
+  settings page, not the numeric App ID. (Numeric App IDs are
+  recorded above for reference; the workflows don't use them.)
 - The minted token is an **installation token** that expires in one
   hour. Don't try to cache it across runs.
 - The token's permissions are the intersection of the App's grants
@@ -122,8 +138,7 @@ Notes:
 Private keys do not expire on GitHub's side, but rotate them anyway.
 No formal cadence is mandated in the repo — review annually at
 minimum, sooner if a key has ever been on a machine that left your
-control. (`docs/compliance-drift-app-setup.md` notes "12 months is
-typical" as a rule of thumb.)
+control.
 
 To rotate:
 
@@ -134,17 +149,10 @@ To rotate:
 3. Trigger a dry-run of the workflow and confirm it still succeeds.
 4. **Delete the old key** from App settings.
 
-## Self-hosted runners
+## Runner
 
-Both workflows run on `[self-hosted, linux, cctc]` — the CCTC
-self-hosted runner pool. The choice is operational, not security-
-related:
-
-- Org-hosted-runner credits are exhausted.
-- The `.github` repo is private, so the self-hosted runner is not
-  exposed to untrusted PR code from outside the org.
-
-Neither workflow needs a signing key on the runner itself — both
-commit through the GitHub App + Contents API, which GitHub signs
-server-side. See [[ALCOA-and-Signed-Commits]] for the matrix of when
-runner-side signing *would* be needed.
+All three workflows run on `ubuntu-latest` GitHub-hosted runners.
+None needs a signing key on the runner itself — every workflow
+commits through its GitHub App + Contents API, and GitHub signs
+those commits server-side. See [[ALCOA-and-Signed-Commits]] for the
+matrix of when runner-side signing *would* be needed.

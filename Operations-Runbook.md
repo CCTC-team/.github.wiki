@@ -147,16 +147,33 @@ each ruleset is the precondition for flipping it to `active`.
 4. Delete the old key in App settings.
 5. **Delete the local `.pem` files** — the secrets are canonical.
 
-### Confirm both Apps are installed across the org
+### Confirm all Apps are installed across the org
 
 ```bash
 gh api /orgs/CCTC-team/installations \
   --jq '.installations[] | {app_slug, repository_selection, target_type}'
 ```
 
-`repository_selection: "all"` is what you want for both Apps.
+`repository_selection: "all"` is what you want for the three
+org-automation Apps (`CCTC Label Sync`, `CCTC Compliance Drift`,
+`CCTC Property Sync`).
 
 ## System category property
+
+### Mirror property values to repo topics
+
+The `system_category` value also appears as a topic pill on each
+repo's home page, kept in sync by
+[`sync-property-topics.yml`](https://github.com/CCTC-team/.github/blob/main/.github/workflows/sync-property-topics.yml).
+Manual run:
+
+```bash
+gh workflow run sync-property-topics.yml                            # all repos
+gh workflow run sync-property-topics.yml -f repos="repo-a repo-b"   # subset
+```
+
+If a repo's topic pill is wrong, re-run the workflow and check the
+job log — it prints each repo's before/after topic list.
 
 ### List every repo and its category
 
@@ -244,8 +261,12 @@ or `Team` (narrow). See [[Branch-Protection-Rulesets]].
 | Workflow | Cron (UTC) | Notes |
 | --- | --- | --- |
 | `sync-labels.yml` | `17 3 * * *` | Also runs on push to `main` when `labels.json` / `sync-labels.sh` / itself changes |
+| `sync-property-topics.yml` | `23 3 * * *` | Also runs on push to `main` when the script or workflow changes |
 | `compliance-drift.yml` | `37 4 * * *` | Only schedule + manual; never on `push` |
 | `compliance-check.yml` | (caller-driven) | Runs on every PR and push to `main` in repos that opt in |
 
-The cron offsets (`:17`, `:37`) deliberately avoid the top-of-the-hour
-runner contention.
+The cron offsets (`:17`, `:23`, `:37`) deliberately avoid the
+top-of-the-hour and on-the-quarter slots where GitHub-hosted runner
+demand spikes.
+
+All workflows run on `ubuntu-latest` GitHub-hosted runners.
