@@ -22,7 +22,7 @@ one or more pages for each.
 | Org profile | The README rendered on the org's GitHub home page | [[Repository-Layout]] |
 | Community health files | Standard issue templates, PR template, security policy | [[Community-Health-Files]] |
 | Label sync | Pushes a canonical label set to every org repo nightly | [[Labels]] |
-| Compliance framework | Regulatory metadata + reusable PR validator + nightly drift correction for UK CTU repos | [[Compliance-Framework]] |
+| Compliance framework | Regulatory metadata + reusable PR validator + per-PR traceability gate + nightly drift correction for UK CTU repos | [[Compliance-Framework]] |
 | Branch protection | Org-level rulesets keyed off `system_category` | [[Branch-Protection-Rulesets]] |
 | GitHub Apps | App tokens that drive the org-wide automation workflows | [[GitHub-Apps]] |
 
@@ -36,8 +36,10 @@ one or more pages for each.
 - **Org admin maintaining this repo** — start with
   [[Operations-Runbook]] and [[Repository-Layout]].
 - **Inspector / QA lead reading for assurance** — read
-  [[Compliance-Framework]], [[Compliance-Schema]], [[Branch-Protection-Rulesets]]
-  and [[ALCOA-and-Signed-Commits]] in that order.
+  [[Compliance-Framework]], [[Compliance-Schema]],
+  [[GxP-Traceability-Gate]], [[Validation-Project-Template]],
+  [[Branch-Protection-Rulesets]] and [[ALCOA-and-Signed-Commits]] in
+  that order.
 
 ## Conventions used in this wiki
 
@@ -65,11 +67,16 @@ one or more pages for each.
 │   ├── pull_request_template.md
 │   ├── ISSUE_TEMPLATE/             — bug, feature, validation, config
 │   └── workflows/                  — sync-labels, sync-property-topics,
-│                                     compliance-check, compliance-drift
+│                                     compliance-check, compliance-drift,
+│                                     gxp-traceability
 ├── scripts/                        — sync-labels.sh, sync-property-topics.sh,
 │                                     compliance-drift.sh
 ├── rulesets/                       — JSON definitions of org-level rulesets
 ├── templates/compliance/           — files pushed into regulated repos
+│                                     (.compliance.yml stub, README banner,
+│                                     CONTRIBUTING-regulated.md, caller
+│                                     workflows for compliance-check and
+│                                     gxp-traceability)
 └── docs/                           — narrative documentation (rationale, setup)
 ```
 

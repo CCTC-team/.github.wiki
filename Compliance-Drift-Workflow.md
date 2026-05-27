@@ -3,28 +3,36 @@
 [`.github/workflows/compliance-drift.yml`](https://github.com/CCTC-team/.github/blob/main/.github/workflows/compliance-drift.yml)
 is the eventual-consistency arm of the compliance framework. Once a
 night it audits every regulated repo (anything with `system_category !=
-none`) for the five-piece scaffolding listed below, and opens a PR
+none`) for the six-piece scaffolding listed below, and opens a PR
 against any repo that has drifted.
 
 **The PR history is the audit evidence.** Drift-fix PRs should not be
 squashed out of existence on merge — keep the merge commit, or use a
 squash strategy that preserves an inspectable record.
 
-## The five things every regulated repo must carry
+## The six things every regulated repo must carry
 
 1. `.github/compliance.schema.json` — byte-identical to the canonical
    `compliance.schema.json` at the root of this repo
-2. `.github/workflows/compliance.yml` — three-line caller pointing at
+2. `.github/workflows/compliance.yml` — caller pointing at
    `compliance-check.yml@main`
 3. `.compliance.yml` — repo-specific metadata at repo root
 4. `README.md` containing `<!-- compliance:banner -->` somewhere
 5. `CONTRIBUTING-regulated.md` — byte-identical to the canonical copy
    in `templates/compliance/`
+6. `.github/workflows/gxp-traceability.yml` — caller pointing at
+   `gxp-traceability.yml@main` (see [[GxP-Traceability-Gate]])
 
-Files **1, 2, 5** are *canonical* — drift overwrites them to match the
-templates. File **3** is *curated* — drift only stubs it when missing
-and never overwrites. File **4** is *patched* — drift prepends the
-banner to an existing README; it does not overwrite the rest.
+How drift treats each:
+
+| # | File | Drift behaviour |
+| --- | --- | --- |
+| 1 | `compliance.schema.json` | **Canonical** — overwritten on every run to match the source of truth |
+| 2 | `compliance.yml` caller | **Stubbed when missing**, never overwritten (repos own their callers) |
+| 3 | `.compliance.yml` | **Stubbed when missing**, never overwritten (humans curate) |
+| 4 | README banner | **Patched** — prepended if `compliance:banner` marker absent; rest of README untouched |
+| 5 | `CONTRIBUTING-regulated.md` | **Canonical** — overwritten on every run |
+| 6 | `gxp-traceability.yml` caller | **Stubbed when missing in `enforcement: evaluate`**, never overwritten — preserves a repo's flip to `active` |
 
 ## Triggers
 
@@ -77,6 +85,7 @@ files exist in the workflow's checkout of this repo:
 - `compliance.schema.json`
 - `templates/compliance/.compliance.yml.example`
 - `templates/compliance/caller-workflow.yml`
+- `templates/compliance/gxp-traceability-caller.yml`
 - `templates/compliance/README-banner.md`
 - `templates/compliance/CONTRIBUTING-regulated.md`
 
@@ -142,6 +151,16 @@ skips — adding one is outside the scope of drift.
 byte-identical. Hand-edits in the target repo get reverted on the
 next drift run. (Org-wide rule changes happen by editing the
 template in this repo.) Flag: `CONTRIBUTING-regulated.md drift`.
+
+#### File 6 — GxP traceability caller present (stubbed)
+
+Existence check only on `.github/workflows/gxp-traceability.yml`. If
+missing, copy `templates/compliance/gxp-traceability-caller.yml` in.
+The template ships with `enforcement: evaluate` so the freshly stubbed
+gate runs log-only until a human reviews `validated_paths` and is
+ready to flip it. Flag: `gxp-traceability caller workflow missing
+(stubbed)`. **Existing files are never overwritten** — the repo owns
+the enforcement value.
 
 ### 4. Opening (or refreshing) the PR
 

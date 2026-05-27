@@ -10,6 +10,8 @@
   - [[System-Category-Property]]
   - [[Compliance-Check-Workflow]]
   - [[Compliance-Drift-Workflow]]
+  - [[GxP-Traceability-Gate]]
+  - [[Validation-Project-Template]]
 - [[Branch-Protection-Rulesets]]
 - [[ALCOA-and-Signed-Commits]]
 - [[GitHub-Apps]]

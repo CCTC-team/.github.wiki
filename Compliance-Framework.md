@@ -13,10 +13,12 @@ This page is the orientation; details split across:
 - [[Compliance-Schema]] — the `.compliance.yml` schema fields and rules
 - [[Compliance-Check-Workflow]] — the reusable PR-time validator
 - [[Compliance-Drift-Workflow]] — the nightly drift correction
+- [[GxP-Traceability-Gate]] — the reusable PR gate enforcing per-change traceability
+- [[Validation-Project-Template]] — the org-level Projects v2 template every regulated repo copies
 - [[Branch-Protection-Rulesets]] — how the same property gates merging
 - [[ALCOA-and-Signed-Commits]] — why signed commits sit across all regulated repos
 
-## The four-piece architecture
+## The architecture
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
@@ -34,7 +36,22 @@ This page is the orientation; details split across:
             │
             ▼
 ┌──────────────────────────────────────────────────────────────┐
-│ 5. compliance-check.yml (reusable) — runs on every PR        │
+│ 5. compliance-check.yml (reusable) — metadata validator       │
+│    Validates .compliance.yml on every PR.                     │
+└──────────────────────────────────────────────────────────────┘
+            │
+            ▼
+┌──────────────────────────────────────────────────────────────┐
+│ 6. gxp-traceability.yml (reusable) — per-change traceability  │
+│    gate. Reads validated_paths from .compliance.yml; requires │
+│    Risk ID + Requirement ID on every closing regulated issue. │
+└──────────────────────────────────────────────────────────────┘
+            │
+            ▼
+┌──────────────────────────────────────────────────────────────┐
+│ 7. Validation project (copy of org-level Project 30)          │
+│    Mirrors the issue's Risk ID / Requirement ID onto a card   │
+│    plus QA-facing fields (Test Type, Approver, Signoff Date). │
 └──────────────────────────────────────────────────────────────┘
 ```
 
@@ -49,7 +66,9 @@ This page is the orientation; details split across:
    validated against [`compliance.schema.json`](https://github.com/CCTC-team/.github/blob/main/compliance.schema.json).
    `system_category` is restated inside the YAML so the file is
    self-describing, but the org property is the actual driver — the
-   schema requires them to match.
+   schema requires them to match. From schema v2 the file also
+   declares `validated_paths` / `exempt_paths` for the traceability
+   gate (piece 6).
 
 3. **Org-level rulesets (A and B).** Two JSON definitions in
    [`rulesets/`](https://github.com/CCTC-team/.github/tree/main/rulesets)
@@ -64,9 +83,24 @@ This page is the orientation; details split across:
    existence. See [[Compliance-Drift-Workflow]].
 
 5. **`compliance-check.yml` (reusable, per-PR).** Regulated repos opt
-   in with three lines of YAML. Validates files-present,
-   schema-conformance, README banner, review-in-date, schema-version-
+   in with a short caller. Validates files-present, schema-
+   conformance, README banner, review-in-date, schema-version-
    supported. See [[Compliance-Check-Workflow]].
+
+6. **`gxp-traceability.yml` (reusable, per-PR).** Sits next to the
+   metadata validator. For PRs that touch `validated_paths`, requires
+   each PR-closing regulated issue to carry non-empty Risk ID and
+   Requirement ID lines — the per-change linkage an ICH E6(R3)
+   inspector wants to see. Ships in `enforcement: evaluate` (log-only)
+   and is flipped to `active` per repo. See [[GxP-Traceability-Gate]].
+
+7. **Validation project (Projects v2).** Each regulated repo holds a
+   copy of the org-level [`[TEMPLATE] Regulatory Compliance`](https://github.com/orgs/CCTC-team/projects/30)
+   project. Card = one User Requirement. Custom fields (Risk ID,
+   Requirement ID, Test Type, Critical-to-Quality, Approver, QA
+   Signoff Date, Deviation Ref) mirror the regulated issue body and
+   provide the QA-facing audit-trail surface. See
+   [[Validation-Project-Template]].
 
 ## Categories and what they mean
 
@@ -131,7 +165,10 @@ which versions it accepts. The migration ritual for a breaking change:
 4. Once every repo is migrated, drop the old version from
    `supported_schema_versions` to retire it.
 
-Currently the only supported version is `1`.
+The validator currently accepts **versions `1` and `2`** (default
+`"1,2"`). `v2` adds the optional `validated_paths` / `exempt_paths`
+fields that drive the [[GxP-Traceability-Gate]]; `v1` files keep
+validating until each repo migrates.
 
 ## What this framework deliberately is not
 

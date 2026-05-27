@@ -38,10 +38,12 @@ All four are optional with sensible defaults:
 | `schema_path` | `.github/compliance.schema.json` | The repo keeps the schema somewhere non-standard |
 | `compliance_path` | `.compliance.yml` | Custom-named metadata file (rare) |
 | `readme_path` | `README.md` | Top-level README is named differently |
-| `supported_schema_versions` | `"1"` | Forcing acceptance of a newer schema during a migration window |
+| `supported_schema_versions` | `"1,2"` | Pinning to a narrower set during a migration window, or expanding it as new schema versions land |
 
-`supported_schema_versions` takes a **comma-separated** list, e.g.
-`"1,2"` to accept either. See the schema-evolution ritual in
+`supported_schema_versions` takes a **comma-separated** list. The
+current default accepts both `1` and `2` — `v2` adds the optional
+`validated_paths` / `exempt_paths` fields used by the
+[[GxP-Traceability-Gate]]. See the schema-evolution ritual in
 [[Compliance-Framework]].
 
 ## What the validator runs
@@ -146,5 +148,5 @@ the PR's "Summary" tab without checking out the branch.
 | --- | --- |
 | `::error file=.compliance.yml::Required compliance file missing` | The drift workflow hasn't run since the repo was tagged. Wait for the next nightly run or trigger it manually. |
 | Schema validation error mentioning a missing required field under `requirements` | The repo is `critical-trial` and the YAML is missing one of `audit_trail` / `validation_documentation` / `change_control`. |
-| `schema_version=1 is not in supported set [2,3]` (hypothetical — only `1` is supported today) | The central validator has been bumped and the repo still declares the old version. Open a migration PR. |
+| `schema_version=X is not in supported set [...]` | The central validator's supported set has moved past the version the repo declares. Open a migration PR bumping `schema_version` in `.compliance.yml` and adding any newly required fields. |
 | `last reviewed YYYY-MM-DD (N days ago), exceeds cadence` | QA lead needs to re-review and bump `last_reviewed`. |

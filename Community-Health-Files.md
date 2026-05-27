@@ -29,7 +29,11 @@ repos in the same org — GitHub's platform rule, not a CCTC choice.)
 
 ## Issue templates
 
-All three forms live under [`.github/ISSUE_TEMPLATE/`](https://github.com/CCTC-team/.github/tree/main/.github/ISSUE_TEMPLATE).
+All four forms live under [`.github/ISSUE_TEMPLATE/`](https://github.com/CCTC-team/.github/tree/main/.github/ISSUE_TEMPLATE).
+Two of them (`feature.yml` and `validation.yml`) are the regulated
+forms that populate the Risk ID / Requirement ID lines the
+[[GxP-Traceability-Gate]] enforces — keep them open before opening a
+PR against a regulated repo.
 
 ### `bug_report.yml`
 
@@ -60,28 +64,64 @@ Labels auto-applied: `enhancement`, `triage`. Note: feature requests
 are deferred during active alpha/beta testing phases until V&V is
 complete.
 
-### `validation.yml`
+### `feature.yml` — regulated feature (V&V)
 
-Records GCP Validation & Verification work — linked from the regulated
-[`CONTRIBUTING-regulated.md`](https://github.com/CCTC-team/.github/blob/main/templates/compliance/CONTRIBUTING-regulated.md)
-as the form to open whenever a PR touches the schema, audit-trail, or
-electronic-signature flow.
+The general-purpose regulated-feature form. **One card = one User
+Requirement**, matching the [[Validation-Project-Template]] convention.
 
 Fields collected:
 
-- **Brief description**
-- **User specs** the work traces to
-- **Functional scripts / Test files** that cover it
-- **Pre-review** and **Post-review** checkboxes
+- **Risk ID** (required, free-text) — ID(s) from the org-level risk
+  register that this requirement addresses. Comma-separated if
+  multiple. Example: `RISK-014, RISK-022`.
+- **Requirement ID** (required) — identifier from the URS document.
+  Example: `REQ-024`.
+- **Brief description** — plain-English summary of the feature.
+- **User spec:** — URL to a `.spec` file on the default branch. The
+  exact label `User spec:` is parsed by the `gh-val` tool and the
+  traceability gate; do not rename.
+- **Feature link:** — one URL per line, Gherkin `.feature` files
+  proving the requirement. Same parsing contract — keep the label.
+- **Pre review** / **Post review** checkboxes — reviewer (not author)
+  confirms before / after tests are executed.
 
-Labels auto-applied: `validation`, `triage`.
+Labels auto-applied: `regulated`, `validation`. The `regulated` label
+is the marker the [[GxP-Traceability-Gate]] looks for on a closing
+issue; opening the issue via this template ensures it is set.
+
+After creating the issue, add it to the repo's copy of the
+[[Validation-Project-Template]] and mirror **Risk ID**, **Requirement
+ID**, **Test Type**, **Critical-to-Quality**, **Approver**, **QA
+Signoff Date**, **Deviation Ref** onto the card.
+
+### `validation.yml` — V&V (CCTC_Components variant)
+
+Same Risk ID / Requirement ID contract as `feature.yml`, but with a
+field layout for products whose test artefacts are split into
+**Functional scripts** (`.feature`) and **Test files** (`.cs` /
+`.fs`).
+
+Fields collected:
+
+- **Risk ID** (required) — same as `feature.yml`.
+- **Requirement ID** (required) — same.
+- **Brief description**.
+- **User specs:** — URL to a `.spec` file. Label parsed by `gh-val`.
+- **Functional scripts:** — one Gherkin `.feature` URL per line.
+- **Test files:** — one step-definition `.cs` / `.fs` URL per line.
+- **Pre review** / **Post review** checkboxes.
+
+Labels auto-applied: `validation`, `regulated`, `triage`.
+
+Use this template for repos that follow the CCTC_Components V&V
+layout. Use `feature.yml` for everything else.
 
 ### `config.yml`
 
 Two effects:
 
 1. `blank_issues_enabled: false` — forces issue creators through one
-   of the three structured forms above.
+   of the structured forms above.
 2. Adds two **contact links** above the chooser:
    - **Security vulnerability** → routes to a private security
      advisory (see `SECURITY.md`)

@@ -29,8 +29,9 @@ private) that does not define its own equivalent. See
 | `.github/CODEOWNERS` | Reviewers for **this** repo. CODEOWNERS is *not* inherited across the org — see [[Community-Health-Files]]. |
 | `.github/pull_request_template.md` | Default PR template carrying the clinical/compliance checklist. |
 | `.github/ISSUE_TEMPLATE/bug_report.yml` | Standard bug report form with severity, environment, application, PID-acknowledgement fields. |
-| `.github/ISSUE_TEMPLATE/feature_request.yml` | Feature request form (deferred during alpha/beta). |
-| `.github/ISSUE_TEMPLATE/validation.yml` | GCP Validation & Verification record form. |
+| `.github/ISSUE_TEMPLATE/feature_request.yml` | Lightweight feature request form (deferred during alpha/beta). |
+| `.github/ISSUE_TEMPLATE/feature.yml` | Regulated feature (V&V) form. Captures Risk ID, Requirement ID, URS link, Gherkin `.feature` links. Auto-applies `regulated` + `validation` labels. Body fields are parsed by gh-val and read by the GxP traceability gate. |
+| `.github/ISSUE_TEMPLATE/validation.yml` | V&V form for the CCTC_Components variant (functional scripts + test files split). Same Risk ID / Requirement ID contract as `feature.yml`. |
 | `.github/ISSUE_TEMPLATE/config.yml` | Disables blank issues; adds security advisory + support email contact links. |
 
 ## `.github/workflows/` — org automation
@@ -41,8 +42,9 @@ private) that does not define its own equivalent. See
 | `.github/workflows/sync-property-topics.yml` | Daily + on-change run of [`scripts/sync-property-topics.sh`](https://github.com/CCTC-team/.github/blob/main/scripts/sync-property-topics.sh). Mirrors the org `system_category` property onto each repo as a topic pill so the value is visible on the repo home page. Uses the `CCTC Property Sync` App token. See [[System-Category-Property]] and [[GitHub-Apps]]. |
 | `.github/workflows/compliance-check.yml` | **Reusable** workflow regulated repos opt into via `uses:`. Validates `.compliance.yml`, banner, review date. See [[Compliance-Check-Workflow]]. |
 | `.github/workflows/compliance-drift.yml` | Nightly drift correction; runs [`scripts/compliance-drift.sh`](https://github.com/CCTC-team/.github/blob/main/scripts/compliance-drift.sh) under the `CCTC Compliance Drift` App. See [[Compliance-Drift-Workflow]]. |
+| `.github/workflows/gxp-traceability.yml` | **Reusable** PR gate that enforces Risk ID + Requirement ID traceability on changes touching `validated_paths`. Opt-in via caller. See [[GxP-Traceability-Gate]]. |
 
-All four workflows run on `ubuntu-latest` GitHub-hosted runners.
+All five workflows run on `ubuntu-latest` GitHub-hosted runners.
 
 ## `scripts/`
 
@@ -78,7 +80,8 @@ that does). Edit them here to change the rules for the whole org.
 | `templates/compliance/.compliance.yml.example` | Starter metadata file. The drift workflow stubs this into a regulated repo that doesn't have one yet, templating `last_reviewed` to today. |
 | `templates/compliance/CONTRIBUTING-regulated.md` | Engineer-facing behavioural rules for working in a regulated repo. Drift keeps this byte-identical across repos. |
 | `templates/compliance/README-banner.md` | The `<!-- compliance:banner -->` block prepended to a regulated repo's README. Drift adds it when missing. |
-| `templates/compliance/caller-workflow.yml` | Three-line caller pointing at the reusable `compliance-check.yml`. Drift adds this to repos that don't have it. |
+| `templates/compliance/caller-workflow.yml` | Caller pointing at the reusable `compliance-check.yml`. Drift adds this to repos that don't have it (then leaves it alone — repos own their callers). |
+| `templates/compliance/gxp-traceability-caller.yml` | Caller for the reusable `gxp-traceability.yml` gate. Stubbed by drift in `enforcement: evaluate` if missing; **never overwritten** so a repo's flip to `active` is sticky. See [[GxP-Traceability-Gate]]. |
 
 ## `docs/` — narrative documentation
 

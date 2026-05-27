@@ -39,8 +39,15 @@ validation.
 
 The schema version this YAML targets. The validator workflow declares
 which versions it accepts via the `supported_schema_versions` input —
-currently `"1"`. See the schema-evolution ritual in
-[[Compliance-Framework]].
+currently `"1,2"` (both accepted; new files should use `2`). See the
+schema-evolution ritual in [[Compliance-Framework]].
+
+Per-version notes:
+
+| Version | What it adds |
+| --- | --- |
+| `1` | Original metadata schema. |
+| `2` | Adds optional `validated_paths` / `exempt_paths` — the per-repo path-scope declaration the [[GxP-Traceability-Gate]] reads. v1 files keep validating; they just can't declare a path scope (the gate falls back to strict mode). |
 
 ### `system_category` (enum)
 
@@ -166,6 +173,52 @@ dates older than `review_cadence_months` months ago.
 
 Maximum interval between reviews, in months. Optional; the validator
 defaults to **12 months** if absent.
+
+### `validated_paths` (array of glob strings, optional, schema v2)
+
+Gitignore-style globs declaring the paths inside this repo that
+constitute the **validated state**. The [[GxP-Traceability-Gate]]
+reads this list and enforces Risk ID + Requirement ID linkage on any
+PR that changes a matching file.
+
+- Patterns are matched on the runner using the Python `pathspec`
+  library in `gitwildmatch` mode (the same algorithm `.gitignore`
+  uses).
+- **Strict-mode default.** Omit the field entirely and the gate
+  treats *every* changed file as in-scope. Strict mode is the safe
+  default for the migration window; declare explicit paths once you
+  know what your validated set is.
+- Quote any pattern containing whitespace (e.g.
+  `"Feature Tests/**"`).
+- Typical declarations:
+
+  ```yaml
+  validated_paths:
+    - src/**
+    - tests/**
+    - user_requirement_specification/**
+    - "Feature Tests/**"            # REDCap V&V repos
+  ```
+
+This field is a CI input — changes to it should route through
+CODEOWNERS to a QA reviewer, because narrowing it skips the gate.
+
+### `exempt_paths` (array of glob strings, optional, schema v2)
+
+Gitignore-style globs for files that sit inside a `validated_paths`
+match but are **not themselves validated artefacts** — typically
+READMEs, comments-only files, or generated docs. Subtracted from the
+validated set when the gate decides whether a PR is in scope.
+
+```yaml
+exempt_paths:
+  - "**/README.md"
+  - "**/*.md"               # only if the URS is not itself in markdown
+```
+
+Use sparingly. Every entry weakens the gate; an inspector reading
+your `.compliance.yml` should be able to see why each one is there.
+Record the rationale in the repo's QMS for any non-obvious exemption.
 
 ## Worked example
 

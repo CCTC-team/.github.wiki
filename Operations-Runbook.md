@@ -263,10 +263,47 @@ or `Team` (narrow). See [[Branch-Protection-Rulesets]].
 | `sync-labels.yml` | `17 3 * * *` | Also runs on push to `main` when `labels.json` / `sync-labels.sh` / itself changes |
 | `sync-property-topics.yml` | `23 3 * * *` | Also runs on push to `main` when the script or workflow changes |
 | `compliance-drift.yml` | `37 4 * * *` | Only schedule + manual; never on `push` |
-| `compliance-check.yml` | (caller-driven) | Runs on every PR and push to `main` in repos that opt in |
+| `compliance-check.yml` | (caller-driven) | Reusable. Runs on every PR and push to `main` in repos that opt in |
+| `gxp-traceability.yml` | (caller-driven) | Reusable. Runs on every PR in repos that opt in. Per-repo `enforcement: evaluate \| active` controls whether it blocks. See [[GxP-Traceability-Gate]]. |
 
 The cron offsets (`:17`, `:23`, `:37`) deliberately avoid the
 top-of-the-hour and on-the-quarter slots where GitHub-hosted runner
 demand spikes.
 
 All workflows run on `ubuntu-latest` GitHub-hosted runners.
+
+## GxP traceability gate
+
+### Flip a repo from `evaluate` to `active`
+
+In the regulated repo (not in `CCTC-team/.github`):
+
+1. Edit `.github/workflows/gxp-traceability.yml`:
+   `enforcement: evaluate` → `enforcement: active`.
+2. Open a PR through the normal flow and merge it.
+3. Add `gate / gate` to the repo's branch-protection required-status
+   checks so the gate result actually blocks merges (the `enforcement`
+   flag controls the workflow's own exit code; required checks
+   control whether merge is blocked).
+
+This is per-repo because workflow-defined required checks vary by
+repo. See [[GxP-Traceability-Gate]] for the rollout sequence.
+
+### Adjust which paths the gate cares about
+
+Edit `validated_paths` (and `exempt_paths` if needed) in the regulated
+repo's `.compliance.yml`. PRs touching `/.compliance.yml` should route
+through CODEOWNERS to a QA reviewer — narrowing the validated set
+weakens the gate, so the change needs deliberate approval.
+
+### Investigate a gate failure
+
+The "Traceability gate" step summary on the PR lists every closing
+issue and the Risk ID / Requirement ID it parsed. Common cases:
+
+- Issue created before `feature.yml` / `validation.yml` existed →
+  hand-edit the issue body to add `Risk ID:` / `Requirement ID:`
+  lines.
+- PR closes no issue → add `Closes #N` to the PR body or sidebar.
+- Linked issue lacks the `regulated` label → either it's not really
+  regulated work (re-think the PR scope), or apply the label.
