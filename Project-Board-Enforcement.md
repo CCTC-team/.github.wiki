@@ -107,8 +107,21 @@ so each can graduate from `evaluate` to `active` independently.
 | `Code review` | At least one open linked PR on the source repo |
 | `V&V tests pass` | Linked PR's overall status-check rollup (`statusCheckRollup.state`) is `SUCCESS` on the latest head; `Feature link:` URL resolves (HEAD 200) to a `.feature` path on the source repo's default branch |
 | `PQ review` | Both `PQ review checklist:` boxes ticked in the issue body; `PQ Approver` set, is a valid GitHub user, ≠ issue author and ≠ any PR commit author |
-| `QA approved` | Both `QA review checklist:` boxes ticked; `QA Approver` set, is a valid GitHub user, and ≠ {issue author, PR commit authors, `PQ Approver`}; `QA Signoff Date` set, not in future, ≥ `PQ Signoff Date`; `Deviation Ref` non-empty if any linked-PR `gxp-traceability`, `compliance`, or `gate` check-run ever ended in `FAILURE` / `TIMED_OUT` / `CANCELLED` / `ACTION_REQUIRED` / `STARTUP_FAILURE` |
+| `QA approved` | Both `QA review checklist:` boxes ticked; `QA Approver` set, is a valid GitHub user, and ≠ {issue author, PR commit authors, `PQ Approver`}; `QA Signoff Date` set, not in future, ≥ `PQ Signoff Date`; `Deviation Ref` non-empty if any linked-PR check-run ever ended in `FAILURE` / `TIMED_OUT` / `CANCELLED` / `ACTION_REQUIRED` / `STARTUP_FAILURE` and the check-run name's segments include one of the tracked tokens (see note below) |
 | `Released` | Linked PR merged into the source repo's default branch; release tag/draft referencing the merge SHA exists |
+
+**How the Deviation Ref check-run match works.** The tracked tokens are
+`gxp-traceability`, `compliance`, and `gate`. A check-run counts only
+if one of its **name segments** equals a tracked token exactly,
+splitting the rendered check-run name on whitespace and `/`. Substring
+matches do not count, so an unrelated check named `aggregate-coverage`
+does **not** match `gate`, and `compliance-utils / build` does **not**
+match `compliance`. The GitHub-rendered name `<workflow> / <job>` so
+typical matches are `gxp-traceability / gate`, `compliance / validate`,
+or a workflow job literally called `gate`. The walk over the linked
+PR's commit history is paginated end-to-end, so PRs with more than
+100 commits are covered without truncation — long-lived regulated
+branches cannot evade the gate by accumulating history past page one.
 
 ### Field drift
 
@@ -177,9 +190,12 @@ the config" visibility.
 
 The issue body also carries a **Recent bypasses honoured** section
 listing every `process-override:approved` event the bot honoured in
-the last 30 days (rolling window; events age out automatically). Each
-entry names the timestamp, the linked issue, and the old/new status
-the bypass authorised.
+the last 30 days. Each entry names the timestamp, the linked issue,
+and the old/new status the bypass authorised. The 30-day rolling
+window is enforced at **audit-render time** (not just at
+snapshot-write time), so pausing the poller does not widen the
+disclosure window — stale events are filtered out the moment the
+audit reads them.
 
 Findings + bypass entries are written to a rolling
 `Project enforcement drift — <board name>` issue in `CCTC-team/.github`.
@@ -248,10 +264,14 @@ issue. The next run of the handler:
 
 1. Skips the revert for that one transition.
 2. **Removes the label** so it can't be reused.
-3. Appends a `{ts, repo, number, old_status, new_status}` record to
-   the snapshot's `bypass_events` list. The nightly audit reads this
-   list and renders it under a *Recent bypasses honoured* heading in
-   the rolling drift issue, on a rolling 30-day window.
+3. Appends a `{ts, repo, number, item_id, old_status, new_status}`
+   record to the snapshot's `bypass_events` list. The nightly audit
+   reads this list and renders it under a *Recent bypasses honoured*
+   heading in the rolling drift issue. The 30-day window is applied
+   both at snapshot-write time (handler) and at audit-render time
+   (`audit._filter_recent_bypasses`), so the window holds even if the
+   poller has been paused — operators cannot accidentally widen the
+   bypass-disclosure window by stopping the cron.
 
 Bypasses are single-use by construction. No standing exemptions.
 
