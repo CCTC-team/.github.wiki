@@ -13,7 +13,7 @@ property — it is to run the categorisation questionnaire, complete
 the proforma, and have QA sign it off. The org property is the
 mechanical consequence of that decision, not the decision itself.
 
-## The seven things a regulated repo needs
+## The eight things a regulated repo needs
 
 1. `docs/compliance/system-category-assessment.md` — completed
    proforma; QA-signed. **This is the entry ticket. Without it the
@@ -28,23 +28,31 @@ mechanical consequence of that decision, not the decision itself.
    validator
 7. `.github/workflows/gxp-traceability.yml` — caller for the
    per-PR traceability gate (`enforcement: evaluate` initially)
+8. `.github/workflows/project-card-promote.yml` — caller for the
+   forward-only PR-driven card promoter. Reads
+   `vars.LIFECYCLE_PROJECT_NUMBER`; no-ops until you set the
+   variable to the lifecycle board this repo's cards live on. See
+   [[Project-Board-Enforcement]].
 
-Items 2–7 are auto-installable by the drift workflow — once the
+Items 2–8 are auto-installable by the drift workflow — once the
 property is set, the nightly run will stub them. Item 1 is **not**
 auto-installed: it is the human decision the rest of the system
 depends on, and only the technical lead + QA reviewer can produce
 it. Commit the proforma by hand (signed commit) before the property
 is set.
 
-Beyond those, the repo needs one **out-of-repo** artefact:
+Beyond those, the repo needs two **out-of-repo** artefacts:
 
-8. A **validation project** — a Projects v2 board copied from
+9. A **validation project** — a Projects v2 board copied from
    [`[TEMPLATE] Regulated Feature Lifecycle`](https://github.com/orgs/CCTC-team/projects/30)
    (Project number 30, org-level). One card per User Requirement.
    See [[Validation-Project-Template]] for the copy-and-name procedure.
-   The traceability gate works without the board (it reads the
-   issue body), but QA reads the board, so every regulated repo
-   should have one.
+10. A **`LIFECYCLE_PROJECT_NUMBER` repo variable** pointing at the
+    project number from #9, plus a `projects:` entry for that board
+    in `.github/project-enforcement.yml`. Without these, the
+    promoter caller from #8 no-ops on every PR and the audit's
+    unmonitored-clone discovery flags the board. See
+    [[Project-Board-Enforcement]].
 
 ## Step 0 — Run the categorisation questionnaire
 

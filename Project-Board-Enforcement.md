@@ -105,9 +105,9 @@ so each can graduate from `evaluate` to `active` independently.
 | `Requirement defined` | `Requirement ID` card field non-empty *and* matches issue body; `Critical-to-Quality` chosen |
 | `In development` | Assignee present; `Iteration` set; `Test Type` set; if `Critical-to-Quality=Yes` then `Test Type ∈ {PQ, OQ+PQ, IQ+OQ+PQ}` |
 | `Code review` | At least one open linked PR on the source repo |
-| `V&V tests pass` | Linked PR's `gxp-traceability` + `compliance` check runs green on the latest head; `Feature link:` URL resolves (HEAD 200) to a `.feature` path on the source repo's default branch |
+| `V&V tests pass` | Linked PR's overall status-check rollup (`statusCheckRollup.state`) is `SUCCESS` on the latest head; `Feature link:` URL resolves (HEAD 200) to a `.feature` path on the source repo's default branch |
 | `PQ review` | Both `PQ review checklist:` boxes ticked in the issue body; `PQ Approver` set, is a valid GitHub user, ≠ issue author and ≠ any PR commit author |
-| `QA approved` | Both `QA review checklist:` boxes ticked; `QA Approver` + `QA Signoff Date` set, date not in future, date ≥ `PQ Signoff Date`; `QA Approver` ∉ {issue author, PR commit authors, `PQ Approver`}; `Deviation Ref` non-empty if any linked-PR `gxp-traceability` run ever failed |
+| `QA approved` | Both `QA review checklist:` boxes ticked; `QA Approver` set, is a valid GitHub user, and ≠ {issue author, PR commit authors, `PQ Approver`}; `QA Signoff Date` set, not in future, ≥ `PQ Signoff Date`; `Deviation Ref` non-empty if any linked-PR `gxp-traceability`, `compliance`, or `gate` check-run ever ended in `FAILURE` / `TIMED_OUT` / `CANCELLED` / `ACTION_REQUIRED` / `STARTUP_FAILURE` |
 | `Released` | Linked PR merged into the source repo's default branch; release tag/draft referencing the merge SHA exists |
 
 ### Field drift
@@ -119,7 +119,7 @@ field edits:
 | --- | --- | --- |
 | `drift_id_mirror` | `Risk ID` / `Requirement ID` field change diverges from issue body | Comment naming both values; issue body is canonical |
 | `drift_date_sanity` | `PQ Signoff Date` / `QA Signoff Date` change | Reject future dates, dates before the issue was opened, PQ-after-QA |
-| `drift_approver_identity` | `PQ Approver` / `QA Approver` change on a card *past* its review column | Audit-trail comment (never reverts — change may be a legitimate correction) |
+| `drift_approver_identity` | `PQ Approver` change on a card at or past `PQ review`, or `QA Approver` change on a card at or past `QA approved` | Audit-trail comment (never reverts — change may be a legitimate correction) |
 | `drift_type_quality` | `Test Type` / `Critical-to-Quality` change leaves an inconsistent pair (e.g. `CtQ=Yes` + `Test Type=N/A`) | Comment |
 
 ### PR-driven forward promotion
@@ -130,9 +130,9 @@ two and only two moves automatic:
 
 - **PR opened** on a regulated issue → move card to `Code review`
   (only if currently at `In development` or earlier).
-- **`check_suite.completed`** with the rolled-up state `SUCCESS` on the
-  PR's head SHA → move card to `V&V tests pass` (only if currently at
-  `Code review` or earlier).
+- **`check_suite.completed`** with `conclusion: success` (the webhook
+  payload is lowercase) on the PR's head SHA → move card to
+  `V&V tests pass` (only if currently at `Code review` or earlier).
 
 PR merge does **nothing automatic** — promotion past `V&V tests pass`
 is a human decision (see [[Validation-Project-Template]]).
@@ -161,7 +161,9 @@ For every card on every project listed in `project-enforcement.yml`:
   `QA Approver`, `QA Signoff Date` must be set; three distinct
   identities across {issue author, PQ Approver, QA Approver}.
 - At `Released`: a linked merged PR exists.
-- At `PQ review` or later: PQ checklist fully ticked. Same for QA.
+- At `PQ review` or later: every item in the issue body's
+  `PQ review checklist:` is ticked. Same for the
+  `QA review checklist:` at `QA approved` / `Released`.
 - At `In development`: cards with no `updated_at` change in 14 days
   emit a soft "stuck" warning.
 
@@ -173,11 +175,18 @@ signal only — never enforces, never moves cards, never creates issues
 on the unmonitored project. The goal is "you forgot to add this to
 the config" visibility.
 
-Findings are written to a rolling
+The issue body also carries a **Recent bypasses honoured** section
+listing every `process-override:approved` event the bot honoured in
+the last 30 days (rolling window; events age out automatically). Each
+entry names the timestamp, the linked issue, and the old/new status
+the bypass authorised.
+
+Findings + bypass entries are written to a rolling
 `Project enforcement drift — <board name>` issue in `CCTC-team/.github`.
 The issue body is replaced on every run, not appended, so it never
-grows unbounded. Zero findings → the issue is closed; new findings
-after a close → the issue is reopened.
+grows unbounded. Zero findings *and* zero recent bypasses → the issue
+is closed; new findings (or a fresh bypass) after a close → the issue
+is reopened.
 
 ## Configuration
 
@@ -239,7 +248,10 @@ issue. The next run of the handler:
 
 1. Skips the revert for that one transition.
 2. **Removes the label** so it can't be reused.
-3. Logs the bypass in the rolling audit issue.
+3. Appends a `{ts, repo, number, old_status, new_status}` record to
+   the snapshot's `bypass_events` list. The nightly audit reads this
+   list and renders it under a *Recent bypasses honoured* heading in
+   the rolling drift issue, on a rolling 30-day window.
 
 Bypasses are single-use by construction. No standing exemptions.
 

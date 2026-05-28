@@ -119,7 +119,7 @@ verbatim (skipping the property query).
 ### 3. For each regulated repo
 
 ```
-mktemp -d → shallow clone → diff each of the 5 things → push branch + open PR
+mktemp -d → shallow clone → diff each of the 7 things → push branch + open PR
 ```
 
 #### File 1 — schema in sync
@@ -165,6 +165,18 @@ gate runs log-only until a human reviews `validated_paths` and is
 ready to flip it. Flag: `gxp-traceability caller workflow missing
 (stubbed)`. **Existing files are never overwritten** — the repo owns
 the enforcement value.
+
+#### File 7 — Project-card promote caller present (stubbed)
+
+Existence check only on `.github/workflows/project-card-promote.yml`.
+If missing, copy `templates/compliance/project-card-promote-caller.yml`
+in. The template reads `vars.LIFECYCLE_PROJECT_NUMBER`, so the
+freshly stubbed caller is safe to ship before the variable is
+configured — it no-ops on its guard step rather than failing. Flag:
+`project-card-promote caller workflow missing (stubbed)`. **Existing
+files are never overwritten** — the repo may have customised the
+caller's inputs (e.g. pointing at a different lifecycle board) and
+drift must not clobber that. See [[Project-Board-Enforcement]].
 
 ### 4. Opening (or refreshing) the PR
 
