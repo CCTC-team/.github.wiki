@@ -7,7 +7,7 @@ which functional script and test artefact prove it, who approved it,
 and when QA signed it off. CCTC keeps that audit trail on a **GitHub
 Project (v2) board** seeded from a single template project.
 
-The template is [`[TEMPLATE] Regulatory Compliance`](https://github.com/orgs/CCTC-team/projects/30)
+The template is [`[TEMPLATE] Regulated Feature Lifecycle`](https://github.com/orgs/CCTC-team/projects/30)
 (Project number **30** under the `CCTC-team` org).
 
 ## What the template provides
@@ -18,13 +18,15 @@ to see on every regulated feature card:
 | Field | Type | Purpose |
 | --- | --- | --- |
 | **Title** | text | Card title — one User Requirement per card |
-| **Status** | single-select | Workflow column (e.g. Todo → In progress → Pre review → Post review → QA approved) |
+| **Status** | single-select | Workflow column (Triage → Risk linked → Requirement defined → In development → Code review → V&V tests pass → PQ review → QA approved → Released) |
 | **Risk ID** | text | Identifier(s) from the org-level risk register that this requirement addresses |
 | **Requirement ID** | text | Identifier from the URS document |
-| **Test Type** | single-select | Functional / Integration / System / etc. |
+| **Test Type** | single-select | IQ / OQ / PQ / combinations / N/A |
 | **Critical-to-Quality** | single-select | Whether the requirement is CTQ for the trial |
-| **Approver** | text | Named person who QA-approved the build of this feature |
-| **QA Signoff Date** | date | When QA signed the feature off |
+| **PQ Approver** | text | End-user representative who signed Performance Qualification. Must not be the code author or test author |
+| **PQ Signoff Date** | date | When PQ was signed off |
+| **QA Approver** | text | Named QA person who approved the validation effort |
+| **QA Signoff Date** | date | When QA signed the feature off (must follow PQ Signoff Date) |
 | **Deviation Ref** | text | Reference to a recorded deviation, if any |
 | **Iteration / Start date / End date** | iteration / date | Planning fields |
 | **Size / Estimate** | single-select / number | Sizing fields |
@@ -81,7 +83,7 @@ The template lives at org scope as a normal Projects v2 board with
 the **template** flag set. To seed a new validation board for a
 regulated repo:
 
-1. Open [`[TEMPLATE] Regulatory Compliance`](https://github.com/orgs/CCTC-team/projects/30).
+1. Open [`[TEMPLATE] Regulated Feature Lifecycle`](https://github.com/orgs/CCTC-team/projects/30).
 2. Use the **"…" menu → Make a copy** (or **Copy this project**, in
    some UI versions). Name the copy after the repo, e.g.
    `<repo-name> — Validation`.
@@ -151,7 +153,7 @@ A consistent name pattern keeps the org-wide project list legible:
 
 The em dash + the word *Validation* distinguishes the V&V board from
 any product / planning boards the same repo might also own. The
-template name itself is bracketed `[TEMPLATE] Regulatory Compliance`
+template name itself is bracketed `[TEMPLATE] Regulated Feature Lifecycle`
 so it sorts alongside any other template projects under the same
 naming convention.
 

@@ -30,7 +30,7 @@ flowchart TD
     D["<b>4. Drift workflow</b><br/>nightly audit + PR"]
     CC["<b>5. compliance-check.yml</b> (reusable) — metadata validator<br/>Validates .compliance.yml on every PR"]
     GX["<b>6. gxp-traceability.yml</b> (reusable) — per-change traceability gate<br/>Reads validated_paths from .compliance.yml;<br/>requires Risk ID + Requirement ID on every closing regulated issue"]
-    P["<b>7. Validation project</b> (copy of org-level Project 30)<br/>Mirrors Risk ID / Requirement ID onto a card<br/>plus QA fields (Test Type, Approver, Signoff Date)"]
+    P["<b>7. Validation project</b> (copy of org-level Project 30)<br/>Mirrors Risk ID / Requirement ID onto a card<br/>plus QA fields (Test Type, PQ Approver, PQ Signoff, QA Approver, QA Signoff)"]
 
     Q -- "produces value for" --> C
     C --> Y
@@ -93,10 +93,11 @@ flowchart TD
    and is flipped to `active` per repo. See [[GxP-Traceability-Gate]].
 
 7. **Validation project (Projects v2).** Each regulated repo holds a
-   copy of the org-level [`[TEMPLATE] Regulatory Compliance`](https://github.com/orgs/CCTC-team/projects/30)
+   copy of the org-level [`[TEMPLATE] Regulated Feature Lifecycle`](https://github.com/orgs/CCTC-team/projects/30)
    project. Card = one User Requirement. Custom fields (Risk ID,
-   Requirement ID, Test Type, Critical-to-Quality, Approver, QA
-   Signoff Date, Deviation Ref) mirror the regulated issue body and
+   Requirement ID, Test Type, Critical-to-Quality, PQ Approver,
+   PQ Signoff Date, QA Approver, QA Signoff Date, Deviation Ref)
+   mirror the regulated issue body and
    provide the QA-facing audit-trail surface. See
    [[Validation-Project-Template]].
 

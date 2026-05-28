@@ -39,7 +39,7 @@ is set.
 Beyond those, the repo needs one **out-of-repo** artefact:
 
 8. A **validation project** — a Projects v2 board copied from
-   [`[TEMPLATE] Regulatory Compliance`](https://github.com/orgs/CCTC-team/projects/30)
+   [`[TEMPLATE] Regulated Feature Lifecycle`](https://github.com/orgs/CCTC-team/projects/30)
    (Project number 30, org-level). One card per User Requirement.
    See [[Validation-Project-Template]] for the copy-and-name procedure.
    The traceability gate works without the board (it reads the
@@ -188,7 +188,7 @@ contents next to the error annotations — fix the YAML, push, re-run.
 
 ## Step 5 — Copy the validation project template
 
-Open [`[TEMPLATE] Regulatory Compliance`](https://github.com/orgs/CCTC-team/projects/30)
+Open [`[TEMPLATE] Regulated Feature Lifecycle`](https://github.com/orgs/CCTC-team/projects/30)
 (Project 30, org-level) and copy it via the "…" menu → **Make a
 copy**. Name the copy `<repo-name> — Validation`, place it under the
 `CCTC-team` org, and connect it to the regulated repo.
@@ -197,8 +197,9 @@ Add the regulated repo so issues opened from
 [`regulated_feature.yml`](https://github.com/CCTC-team/.github/blob/main/.github/ISSUE_TEMPLATE/regulated_feature.yml)
 can be added to the board. Each card mirrors the Risk ID and
 Requirement ID from the issue body and carries the additional QA
-fields (Test Type, Critical-to-Quality, Approver, QA Signoff Date,
-Deviation Ref) listed in [[Validation-Project-Template]].
+fields (Test Type, Critical-to-Quality, PQ Approver, PQ Signoff Date,
+QA Approver, QA Signoff Date, Deviation Ref) listed in
+[[Validation-Project-Template]].
 
 The board is **not** what the traceability gate reads (the gate reads
 the issue body directly), but it is what QA reads when assembling the
