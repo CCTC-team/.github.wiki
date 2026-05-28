@@ -231,8 +231,19 @@ the rows the gate would (or did) block on.
 │  Risk ID, Requirement ID, Test Type, etc. as card fields     │
 │  See [[Validation-Project-Template]].                        │
 └──────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌──────────────────────────────────────────────────────────────┐
+│ project-enforcement — polls the board every 5 min            │
+│  Holds card moves to the lifecycle rules (state machine,     │
+│  preconditions, drift). Sibling to this gate, not a          │
+│  substitute. See [[Project-Board-Enforcement]].              │
+└──────────────────────────────────────────────────────────────┘
 ```
 
-The three artefacts have to stay in sync. The issue template makes the
-authoring path trivial — once the issue exists the gate can find the
-required fields, and a project card copy of the issue inherits them.
+The three issue / PR / card artefacts have to stay in sync at PR time
+(this gate's job), and card moves on the board have to stay within the
+lifecycle rules over time ([[Project-Board-Enforcement]]'s job). The
+issue template makes the authoring path trivial — once the issue
+exists the gate can find the required fields, a project card copy of
+the issue inherits them, and the polling subsystem keeps them honest.

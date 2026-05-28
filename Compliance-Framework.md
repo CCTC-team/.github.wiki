@@ -16,6 +16,7 @@ This page is the orientation; details split across:
 - [[Compliance-Drift-Workflow]] — the nightly drift correction
 - [[GxP-Traceability-Gate]] — the reusable PR gate enforcing per-change traceability
 - [[Validation-Project-Template]] — the org-level Projects v2 template every regulated repo copies
+- [[Project-Board-Enforcement]] — the polling subsystem that holds the lifecycle board to its own rules
 - [[Branch-Protection-Rulesets]] — how the same property gates merging
 - [[ALCOA-and-Signed-Commits]] — why signed commits sit across all regulated repos
 
@@ -31,6 +32,7 @@ flowchart TD
     CC["<b>5. compliance-check.yml</b> (reusable) — metadata validator<br/>Validates .compliance.yml on every PR"]
     GX["<b>6. gxp-traceability.yml</b> (reusable) — per-change traceability gate<br/>Reads validated_paths from .compliance.yml;<br/>requires Risk ID + Requirement ID on every closing regulated issue"]
     P["<b>7. Validation project</b> (copy of org-level Project 30)<br/>Mirrors Risk ID / Requirement ID onto a card<br/>plus QA fields (Test Type, PQ Approver, PQ Signoff, QA Approver, QA Signoff)"]
+    PE["<b>8. project-enforcement</b> — polling + audit<br/>State machine, per-column preconditions, drift checks,<br/>PR-driven forward promoter, nightly drift issue"]
 
     Q -- "produces value for" --> C
     C --> Y
@@ -39,6 +41,7 @@ flowchart TD
     Y --> CC
     CC --> GX
     GX --> P
+    P --> PE
 ```
 
 0. **System-category questionnaire + signed proforma.** The human
@@ -100,6 +103,19 @@ flowchart TD
    mirror the regulated issue body and
    provide the QA-facing audit-trail surface. See
    [[Validation-Project-Template]].
+
+8. **Project board enforcement (polling + audit).** Pieces 5 and 6
+   protect the issue→PR→merge path; piece 8 protects the **board**
+   that QA / PQ attest against. A 5-minute poller diffs every
+   monitored project against a snapshot branch and runs three groups
+   of checks on each card change: a state machine (forward moves
+   advance one column at a time), per-column preconditions (PQ
+   checklists, segregation of duties, etc.), and field-drift checks
+   (Risk ID body↔card mirror, signoff-date sanity). A reusable
+   workflow lets regulated repos auto-promote cards forward through
+   `Code review` and `V&V tests pass` on PR events. A nightly audit
+   maintains a rolling drift issue per board. See
+   [[Project-Board-Enforcement]].
 
 ## Categories and what they mean
 

@@ -32,6 +32,7 @@ private) that does not define its own equivalent. See
 | `.github/ISSUE_TEMPLATE/feature_request.yml` | Lightweight feature request form (deferred during alpha/beta). |
 | `.github/ISSUE_TEMPLATE/regulated_feature.yml` | Regulated feature (V&V) form. Captures Risk ID, Requirement ID, URS link, Gherkin `.feature` links. Auto-applies `regulated` + `validation` labels. Body fields are parsed by gh-val and read by the GxP traceability gate. |
 | `.github/ISSUE_TEMPLATE/config.yml` | Disables blank issues; adds security advisory + support email contact links. |
+| `.github/project-enforcement.yml` | On/evaluate/active switchboard read by the project-enforcement poller + audit. Lists every monitored lifecycle board and the per-check / per-status mode. See [[Project-Board-Enforcement]]. |
 
 ## `.github/workflows/` — org automation
 
@@ -42,8 +43,11 @@ private) that does not define its own equivalent. See
 | `.github/workflows/compliance-check.yml` | **Reusable** workflow regulated repos opt into via `uses:`. Validates `.compliance.yml`, banner, review date. See [[Compliance-Check-Workflow]]. |
 | `.github/workflows/compliance-drift.yml` | Nightly drift correction; runs [`scripts/compliance-drift.sh`](https://github.com/CCTC-team/.github/blob/main/scripts/compliance-drift.sh) under the `CCTC Compliance Drift` App. See [[Compliance-Drift-Workflow]]. |
 | `.github/workflows/gxp-traceability.yml` | **Reusable** PR gate that enforces Risk ID + Requirement ID traceability on changes touching `validated_paths`. Opt-in via caller. See [[GxP-Traceability-Gate]]. |
+| `.github/workflows/project-enforcement.yml` | 5-minute poller that diffs each regulated lifecycle board against a snapshot on the `_project-state` branch and dispatches each card change to the checks under `scripts/project_enforcement/`. See [[Project-Board-Enforcement]]. |
+| `.github/workflows/project-card-promote.yml` | **Reusable** PR-driven forward-only promoter (`Code review` / `V&V tests pass`). Callers live in regulated repos. See [[Project-Board-Enforcement]]. |
+| `.github/workflows/project-audit.yml` | Nightly (02:00 UTC) sweep that maintains a rolling `Project enforcement drift` issue per board and discovers unmonitored lifecycle clones. See [[Project-Board-Enforcement]]. |
 
-All five workflows run on `ubuntu-latest` GitHub-hosted runners.
+All eight workflows run on `ubuntu-latest` GitHub-hosted runners.
 
 ## `scripts/`
 
@@ -52,6 +56,7 @@ All five workflows run on `ubuntu-latest` GitHub-hosted runners.
 | `scripts/sync-labels.sh` | Idempotent label sync. Iterates `labels.json` and calls `gh label create --force` against each repo. See [[Labels]]. |
 | `scripts/sync-property-topics.sh` | Reads the `system_category` org property and reconciles each repo's topic list so the current value appears as a topic pill on the repo home page. See [[System-Category-Property]]. |
 | `scripts/compliance-drift.sh` | Iterates regulated repos via the `system_category` custom property; restores missing scaffolding and opens (or refreshes) a single drift PR per repo. See [[Compliance-Drift-Workflow]]. |
+| `scripts/project_enforcement/` | Python package consumed by the three project-enforcement workflows: snapshot/diff, field resolver, state machine, side-effects (`actions.py`), evidence fetcher, body parser, checkbox parser, transition + drift checks, eight per-status preconditions, the nightly audit, and the PR-promoter decision logic. 182 unit tests. See [[Project-Board-Enforcement]]. |
 
 ## `rulesets/`
 
@@ -81,6 +86,7 @@ that does). Edit them here to change the rules for the whole org.
 | `templates/compliance/README-banner.md` | The `<!-- compliance:banner -->` block prepended to a regulated repo's README. Drift adds it when missing. |
 | `templates/compliance/caller-workflow.yml` | Caller pointing at the reusable `compliance-check.yml`. Drift adds this to repos that don't have it (then leaves it alone — repos own their callers). |
 | `templates/compliance/gxp-traceability-caller.yml` | Caller for the reusable `gxp-traceability.yml` gate. Stubbed by drift in `enforcement: evaluate` if missing; **never overwritten** so a repo's flip to `active` is sticky. See [[GxP-Traceability-Gate]]. |
+| `templates/compliance/project-card-promote-caller.yml` | Caller for the reusable `project-card-promote.yml` workflow. Stubbed by drift if missing; **never overwritten**. Reads `vars.LIFECYCLE_PROJECT_NUMBER` from the regulated repo; no-ops if unset. See [[Project-Board-Enforcement]]. |
 | `templates/compliance/system-category-assessment.md` | Per-repo proforma capturing the categorisation decision *and* the reasoning. Copied by hand into each regulated repo at `docs/compliance/system-category-assessment.md` and signed by QA. Not auto-installed by drift — it is the human decision the rest of the framework depends on. See [[System-Category-Questionnaire]]. |
 
 ## `docs/` — narrative documentation
@@ -90,4 +96,5 @@ that does). Edit them here to change the rules for the whole org.
 | `docs/alcoa-sdlc-rationale.md` | Inspector-facing rationale for why signed commits are enforced across all regulated repos. Mirrored on the wiki at [[ALCOA-and-Signed-Commits]]. |
 | `docs/commit-signing-setup.md` | Developer-facing SSH/GPG signing setup, including the self-hosted runner cases. |
 | `docs/compliance-drift-app-setup.md` | Step-by-step provisioning runbook for the `CCTC Compliance Drift` GitHub App. |
+| `docs/project-enforcement-app-setup.md` | Provisioning runbook for the token the three project-enforcement workflows share. Presents two options (expand the Compliance Drift App vs. stand up a separate `CCTC Project Enforcement` App) side-by-side; the user picks one before secrets are created. See [[Project-Board-Enforcement]] and [[GitHub-Apps]]. |
 | `docs/system-category-questionnaire.md` | The four-section decision tree (`system_category`, `gamp_category`, `regulatory_pillars`, inspector-readiness) with 19 worked examples and borderline-case rationale. Source of the categorisation method. Mirrored on the wiki at [[System-Category-Questionnaire]]. |

@@ -154,9 +154,10 @@ gh api /orgs/CCTC-team/installations \
   --jq '.installations[] | {app_slug, repository_selection, target_type}'
 ```
 
-`repository_selection: "all"` is what you want for the three
-org-automation Apps (`CCTC Label Sync`, `CCTC Compliance Drift`,
-`CCTC Property Sync`).
+`repository_selection: "all"` is what you want for every org-automation
+App: `CCTC Label Sync`, `CCTC Compliance Drift`, `CCTC Property Sync`,
+and (if you chose Option B) `CCTC Project Enforcement` — see
+[[GitHub-Apps]].
 
 ## System category property
 
@@ -219,6 +220,100 @@ gh repo list CCTC-team --no-archived --json name --jq '.[].name' \
 hasn't set up signing yet — point them at
 [`docs/commit-signing-setup.md`](https://github.com/CCTC-team/.github/blob/main/docs/commit-signing-setup.md).
 
+## Project board enforcement
+
+See [[Project-Board-Enforcement]] for the architecture; the operational
+tasks below are what comes up in day-to-day maintenance.
+
+### Add a new lifecycle board to the config
+
+1. Edit
+   [`.github/project-enforcement.yml`](https://github.com/CCTC-team/.github/blob/main/.github/project-enforcement.yml)
+   and add an entry under `projects:`:
+
+   ```yaml
+   projects:
+     - owner: CCTC-team
+       number: 42
+       name: "ACME Trial — Validation"
+   ```
+
+2. Open a PR and merge. The next 5-minute poll picks up the new board.
+3. On each regulated repo whose cards live on that board, set the
+   repo variable so the PR promoter can target it:
+
+   ```bash
+   gh variable set LIFECYCLE_PROJECT_NUMBER -R CCTC-team/<repo> --body 42
+   ```
+
+   Without the variable the promoter no-ops on its guard step.
+
+### Flip a project-enforcement check from `evaluate` to `active`
+
+1. Wait until the rolling drift issue has been clean for a full week
+   (`Project enforcement drift — <board>` in `CCTC-team/.github`).
+2. Edit
+   [`.github/project-enforcement.yml`](https://github.com/CCTC-team/.github/blob/main/.github/project-enforcement.yml)
+   and change the named entry's mode. For per-status preconditions
+   the key is the status name; for the four named checks
+   (`transition`, `drift_*`) the key is the check name.
+3. Update the rollout log table in
+   [`README.md`](https://github.com/CCTC-team/.github/blob/main/README.md)
+   with the date and the audit-issue number that proves the
+   evaluate week was clean.
+4. Merge. The next poll honours the new mode within 5 minutes.
+
+The recommended graduation order is in
+[[Project-Board-Enforcement#evaluate--active-rollout]].
+
+### Issue a one-shot bypass
+
+A developer needs to skip a step on a card (e.g. a tooling-only
+change with no regulatory impact lands on a regulated repo and the
+state-machine flags it):
+
+```bash
+gh issue edit <issue-number> -R CCTC-team/<repo> --add-label process-override:approved
+```
+
+The next poll honours the label for **one** transition and removes
+it. The bypass is recorded in the rolling audit issue. Do not apply
+the label by hand on a recurring basis — that's a sign the rule
+needs revisiting, not bypassing.
+
+### Inspect the snapshot history
+
+```bash
+# Latest snapshot for project 31 in this repo's _project-state branch
+gh api /repos/CCTC-team/.github/contents/CCTC-team-31.json?ref=_project-state \
+  --jq '.content' | base64 -d | jq '.items | length'
+
+# Or pull the branch locally
+git fetch origin _project-state
+git log origin/_project-state --oneline -20
+```
+
+The snapshot history is force-pushed every run; it's a chain of
+small JSON deltas, not a branch anyone merges into.
+
+### Force a poll right now
+
+```bash
+gh workflow run project-enforcement.yml -R CCTC-team/.github
+```
+
+The 5-minute cron is the normal driver; manual dispatch is for after
+a config change or to verify a fix.
+
+### Manual nightly audit
+
+```bash
+gh workflow run project-audit.yml -R CCTC-team/.github
+```
+
+Useful after fixing a card to clear it from the rolling issue same
+day rather than waiting for the 02:00 UTC sweep.
+
 ## Troubleshooting
 
 ### `Bad credentials` in a workflow log
@@ -250,6 +345,35 @@ gh workflow run compliance-drift.yml -f repos="the-repo"
 
 Merge the resulting PR and re-run the failing PR.
 
+### `project-enforcement.yml` exits early on every run
+
+The all-checks-off guard fired. Either
+[`.github/project-enforcement.yml`](https://github.com/CCTC-team/.github/blob/main/.github/project-enforcement.yml)
+is missing, or every entry under `checks:` and `preconditions:` is
+`off`. Edit the config to flip the relevant check(s) to `evaluate`.
+
+### `project-card-promote.yml` no-ops on every PR in a regulated repo
+
+`vars.LIFECYCLE_PROJECT_NUMBER` is not set on that repo. Run:
+
+```bash
+gh variable set LIFECYCLE_PROJECT_NUMBER -R CCTC-team/<repo> --body <project-number>
+```
+
+If the variable *is* set but the workflow still no-ops, the project
+number is not in `.github/project-enforcement.yml` — add it there
+first, then re-run.
+
+### `Project enforcement drift` issue keeps reappearing on the same card
+
+The audit is reporting an invariant that the per-event checks didn't
+catch. Inspect the card directly: the most common cases are (1) a
+prior-to-rollout `Released` card with missing approver fields, (2)
+two of {issue author, PQ Approver, QA Approver} being the same
+person, or (3) a card archived and restored past `Triage`. The
+audit pinpoints the exact field; fix it on the board and the next
+sweep closes the issue.
+
 ### `actor_type: User` rejected when applying a ruleset
 
 This is a GitHub API restriction — `User` is only valid for repo-
@@ -262,13 +386,19 @@ or `Team` (narrow). See [[Branch-Protection-Rulesets]].
 | --- | --- | --- |
 | `sync-labels.yml` | `17 3 * * *` | Also runs on push to `main` when `labels.json` / `sync-labels.sh` / itself changes |
 | `sync-property-topics.yml` | `23 3 * * *` | Also runs on push to `main` when the script or workflow changes |
+| `project-audit.yml` | `0 2 * * *` | Daily nightly sweep of every monitored lifecycle board; maintains a rolling drift issue. See [[Project-Board-Enforcement]]. |
+| `project-enforcement.yml` | `*/5 * * * *` | 5-minute polling cycle; concurrency-group `project-enforcement` so runs never overlap. Guard step short-circuits if the config is all `off`. |
 | `compliance-drift.yml` | `37 4 * * *` | Only schedule + manual; never on `push` |
 | `compliance-check.yml` | (caller-driven) | Reusable. Runs on every PR and push to `main` in repos that opt in |
 | `gxp-traceability.yml` | (caller-driven) | Reusable. Runs on every PR in repos that opt in. Per-repo `enforcement: evaluate \| active` controls whether it blocks. See [[GxP-Traceability-Gate]]. |
+| `project-card-promote.yml` | (caller-driven) | Reusable. Forward-only PR-driven promotion of cards through `Code review` / `V&V tests pass`. See [[Project-Board-Enforcement]]. |
 
-The cron offsets (`:17`, `:23`, `:37`) deliberately avoid the
-top-of-the-hour and on-the-quarter slots where GitHub-hosted runner
-demand spikes.
+The cron offsets (`:00`, `:17`, `:23`, `:37`) for the nightly group
+deliberately spread across the bottom and top of the early-UTC hours,
+avoiding the on-the-quarter slots where GitHub-hosted runner demand
+spikes. The project-enforcement poller is the only cron running on a
+short interval — every 5 minutes is acceptable for evaluate-mode
+rollout; an upgrade to webhook-driven is deferred until v2.
 
 All workflows run on `ubuntu-latest` GitHub-hosted runners.
 

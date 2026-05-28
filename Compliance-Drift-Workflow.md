@@ -3,14 +3,14 @@
 [`.github/workflows/compliance-drift.yml`](https://github.com/CCTC-team/.github/blob/main/.github/workflows/compliance-drift.yml)
 is the eventual-consistency arm of the compliance framework. Once a
 night it audits every regulated repo (anything with `system_category !=
-none`) for the six-piece scaffolding listed below, and opens a PR
+none`) for the seven-piece scaffolding listed below, and opens a PR
 against any repo that has drifted.
 
 **The PR history is the audit evidence.** Drift-fix PRs should not be
 squashed out of existence on merge — keep the merge commit, or use a
 squash strategy that preserves an inspectable record.
 
-## The six things every regulated repo must carry
+## The seven things every regulated repo must carry
 
 1. `.github/compliance.schema.json` — byte-identical to the canonical
    `compliance.schema.json` at the root of this repo
@@ -22,6 +22,8 @@ squash strategy that preserves an inspectable record.
    in `templates/compliance/`
 6. `.github/workflows/gxp-traceability.yml` — caller pointing at
    `gxp-traceability.yml@main` (see [[GxP-Traceability-Gate]])
+7. `.github/workflows/project-card-promote.yml` — caller pointing at
+   `project-card-promote.yml@main` (see [[Project-Board-Enforcement]])
 
 How drift treats each:
 
@@ -32,7 +34,8 @@ How drift treats each:
 | 3 | `.compliance.yml` | **Stubbed when missing**, never overwritten (humans curate) |
 | 4 | README banner | **Patched** — prepended if `compliance:banner` marker absent; rest of README untouched |
 | 5 | `CONTRIBUTING-regulated.md` | **Canonical** — overwritten on every run |
-| 6 | `gxp-traceability.yml` caller | **Stubbed when missing in `enforcement: evaluate`**, never overwritten — preserves a repo's flip to `active` |
+| 6 | `gxp-traceability.yml` caller | **Stubbed when missing**, never overwritten — preserves a repo's flip to `active` |
+| 7 | `project-card-promote.yml` caller | **Stubbed when missing**, never overwritten — repo may customise inputs. Reads `vars.LIFECYCLE_PROJECT_NUMBER` and no-ops if unset (which is the safe default for repos not yet mapped to a board). |
 
 ## Triggers
 
@@ -86,6 +89,7 @@ files exist in the workflow's checkout of this repo:
 - `templates/compliance/.compliance.yml.example`
 - `templates/compliance/caller-workflow.yml`
 - `templates/compliance/gxp-traceability-caller.yml`
+- `templates/compliance/project-card-promote-caller.yml`
 - `templates/compliance/README-banner.md`
 - `templates/compliance/CONTRIBUTING-regulated.md`
 

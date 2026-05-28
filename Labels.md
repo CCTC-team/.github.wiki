@@ -28,6 +28,8 @@ description}`:
 | `validation` | `216d15` | Validation / verification per GCP |
 | `breaking-change` | `b60205` | Backwards-incompatible change |
 | `documentation` | `0075ca` | Documentation improvement |
+| `process-violation` | `b60205` | Applied by the project-board enforcement subsystem when a card skips a required step. See [[Project-Board-Enforcement]]. |
+| `process-override:approved` | `fbca04` | Applied by an org admin to authorise a **single** bypass of the lifecycle gate. The handler removes the label after honouring it. See [[Project-Board-Enforcement]]. |
 
 The colour palette is deliberate: severity scale uses traffic-light
 colours; `compliance` (purple) is visually distinct from `security`

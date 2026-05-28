@@ -177,15 +177,25 @@ board — useful when QA does the annual sweep.
   and chores. Validation cards represent **validated requirements** —
   one card per URS row, and only for repos with
   `system_category != none`.
-- **Not enforced.** Nothing in the framework rejects a regulated repo
-  for not having a copy of the template. The traceability gate
-  enforces the *issue-level* Risk ID / Requirement ID populate, which
-  is sufficient by itself. The project board exists because a board
-  is easier to read than a label search — it makes the same data
-  navigable.
+- **Not a per-repo opt-in.** Nothing in the framework rejects a
+  regulated repo for not having a copy of the template. The
+  traceability gate enforces the issue-level Risk ID / Requirement ID
+  populate, which is sufficient by itself.
+
+> **Board moves are enforced.** Once a regulated repo *does* attach its
+> cards to a lifecycle board (recorded by setting the
+> `LIFECYCLE_PROJECT_NUMBER` repo variable, and by adding the board to
+> `.github/project-enforcement.yml`), each card move is policed by the
+> polling [[Project-Board-Enforcement]] subsystem: skipped steps,
+> missing approver fields, segregation-of-duties violations, body↔card
+> drift, and stuck cards all surface as comments + a
+> `process-violation` label, then (as checks graduate) reverts.
+> See that page for the full enforcement matrix.
 
 ## Related pages
 
+- [[Project-Board-Enforcement]] — the polling + audit subsystem that
+  holds card moves on this board to the lifecycle rules.
 - [[GxP-Traceability-Gate]] — the PR-level workflow that reads the
   Risk ID / Requirement ID lines the project template implies.
 - [[Compliance-Schema]] — the `.compliance.yml` fields that

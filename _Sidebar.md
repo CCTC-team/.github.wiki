@@ -13,6 +13,7 @@
   - [[Compliance-Drift-Workflow]]
   - [[GxP-Traceability-Gate]]
   - [[Validation-Project-Template]]
+  - [[Project-Board-Enforcement]]
 - [[Branch-Protection-Rulesets]]
 - [[ALCOA-and-Signed-Commits]]
 - [[GitHub-Apps]]

@@ -14,7 +14,7 @@ required for org-wide inheritance.
 
 ## What lives in this repo
 
-The repository carries six logically distinct subsystems. The wiki has
+The repository carries seven logically distinct subsystems. The wiki has
 one or more pages for each.
 
 | Subsystem | What it does | Wiki entry point |
@@ -23,6 +23,7 @@ one or more pages for each.
 | Community health files | Standard issue templates, PR template, security policy | [[Community-Health-Files]] |
 | Label sync | Pushes a canonical label set to every org repo nightly | [[Labels]] |
 | Compliance framework | Regulatory metadata + reusable PR validator + per-PR traceability gate + nightly drift correction for UK CTU repos | [[Compliance-Framework]] |
+| Project board enforcement | 5-minute poller + nightly audit that hold the regulated lifecycle board to its own rules (state machine, preconditions, drift) | [[Project-Board-Enforcement]] |
 | Branch protection | Org-level rulesets keyed off `system_category` | [[Branch-Protection-Rulesets]] |
 | GitHub Apps | App tokens that drive the org-wide automation workflows | [[GitHub-Apps]] |
 
@@ -43,8 +44,9 @@ one or more pages for each.
 - **Inspector / QA lead reading for assurance** — read
   [[Compliance-Framework]], [[System-Category-Questionnaire]],
   [[Compliance-Schema]], [[GxP-Traceability-Gate]],
-  [[Validation-Project-Template]], [[Branch-Protection-Rulesets]] and
-  [[ALCOA-and-Signed-Commits]] in that order.
+  [[Validation-Project-Template]], [[Project-Board-Enforcement]],
+  [[Branch-Protection-Rulesets]] and [[ALCOA-and-Signed-Commits]] in
+  that order.
 
 ## Conventions used in this wiki
 
@@ -70,18 +72,25 @@ one or more pages for each.
 ├── .github/
 │   ├── CODEOWNERS                  — reviewers for this repo only
 │   ├── pull_request_template.md
-│   ├── ISSUE_TEMPLATE/             — bug, feature, validation, config
+│   ├── ISSUE_TEMPLATE/             — bug, feature, regulated_feature, config
+│   ├── project-enforcement.yml     — on/evaluate/active switchboard for
+│   │                                 the project-board enforcement subsystem
 │   └── workflows/                  — sync-labels, sync-property-topics,
 │                                     compliance-check, compliance-drift,
-│                                     gxp-traceability
+│                                     gxp-traceability, project-enforcement,
+│                                     project-card-promote, project-audit
 ├── scripts/                        — sync-labels.sh, sync-property-topics.sh,
-│                                     compliance-drift.sh
+│   │                                 compliance-drift.sh
+│   └── project_enforcement/        — Python package: snapshot/diff, state
+│                                     machine, preconditions, drift checks,
+│                                     audit, PR promoter decision logic
 ├── rulesets/                       — JSON definitions of org-level rulesets
 ├── templates/compliance/           — files pushed into regulated repos
 │                                     (.compliance.yml stub, README banner,
 │                                     CONTRIBUTING-regulated.md, caller
-│                                     workflows for compliance-check and
-│                                     gxp-traceability)
+│                                     workflows for compliance-check,
+│                                     gxp-traceability, and
+│                                     project-card-promote)
 └── docs/                           — narrative documentation (rationale, setup)
 ```
 

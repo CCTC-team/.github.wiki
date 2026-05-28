@@ -117,7 +117,7 @@ gh workflow run compliance-drift.yml -f repos="the-repo"
 
 The workflow will open a PR titled **"Restore compliance scaffolding
 (automated)"** on the branch `compliance-drift/auto`. The PR body
-lists exactly what drifted — for a fresh onboarding that's all six
+lists exactly what drifted — for a fresh onboarding that's all seven
 of:
 
 - schema drift
@@ -126,6 +126,12 @@ of:
 - README banner missing
 - CONTRIBUTING-regulated.md drift
 - gxp-traceability caller workflow missing (stubbed)
+- project-card-promote caller workflow missing (stubbed)
+
+The project-card-promote caller is stubbed but will **no-op** on every
+PR until you set the repo variable in Step 4 below — it reads
+`vars.LIFECYCLE_PROJECT_NUMBER` to know which lifecycle board this
+repo's cards live on. See [[Project-Board-Enforcement]].
 
 ## Step 3 — Fill in the stubbed `.compliance.yml` from the proforma
 
@@ -186,7 +192,7 @@ gh run list --workflow=compliance.yml --repo CCTC-team/the-repo -L 1
 If it fails, the workflow Summary tab shows the full `.compliance.yml`
 contents next to the error annotations — fix the YAML, push, re-run.
 
-## Step 5 — Copy the validation project template
+## Step 5 — Copy the validation project template and wire it up
 
 Open [`[TEMPLATE] Regulated Feature Lifecycle`](https://github.com/orgs/CCTC-team/projects/30)
 (Project 30, org-level) and copy it via the "…" menu → **Make a
@@ -201,9 +207,26 @@ fields (Test Type, Critical-to-Quality, PQ Approver, PQ Signoff Date,
 QA Approver, QA Signoff Date, Deviation Ref) listed in
 [[Validation-Project-Template]].
 
-The board is **not** what the traceability gate reads (the gate reads
-the issue body directly), but it is what QA reads when assembling the
-audit evidence. Every regulated repo should have one.
+Then bring the board into project-board enforcement:
+
+1. In `CCTC-team/.github`, edit
+   [`.github/project-enforcement.yml`](https://github.com/CCTC-team/.github/blob/main/.github/project-enforcement.yml)
+   and add a `projects:` entry naming this board (owner, number,
+   display name). Merge the PR.
+2. Set the repo variable so the PR-driven promoter knows which
+   board this repo's cards live on:
+
+   ```bash
+   gh variable set LIFECYCLE_PROJECT_NUMBER -R CCTC-team/the-repo --body <project-number>
+   ```
+
+Without step 2 the project-card-promote caller workflow no-ops on
+every PR and prints a step-summary line. Without step 1 the
+unmonitored-clone discovery in the nightly audit will flag the
+board.
+
+See [[Project-Board-Enforcement]] for what the subsystem enforces
+once the board is wired in.
 
 ## Step 6 — Watch the GxP traceability gate in evaluate mode
 

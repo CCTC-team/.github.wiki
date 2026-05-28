@@ -5,8 +5,9 @@ The org-automation workflows run under installation tokens from
 issued to a workflow can only act on the repo the workflow lives in;
 to act across the whole org you need an App installed across the org.
 
-There are **three** Apps in play, each scoped to exactly what its
-workflow needs.
+There are **three** Apps in production, plus a fourth either-or
+decision for the project-board enforcement subsystem (see §4 below).
+Each App is scoped to exactly what its workflow needs.
 
 ## 1. `CCTC Label Sync`
 
@@ -66,7 +67,46 @@ Org secrets:
 - `ORG_PROPERTY_SYNC_APP_CLIENT_ID` — Client ID, PRIVATE.
 - `ORG_PROPERTY_SYNC_APP_PRIVATE_KEY` — `.pem` contents, PRIVATE.
 
-## Why three Apps, not one
+## 4. `CCTC Project Enforcement` — **Option A or Option B**
+
+Three workflows share one token: the project-enforcement poller, the
+nightly audit, and (called from regulated repos) the PR-driven card
+promoter. The token must carry `read:project` + `write:project` +
+`read:org` plus repo-level Contents/Issues/PRs. The Compliance Drift
+App carries the repo-level scopes already but lacks Projects, Members,
+and Issues:write. Two options are both viable; pick one before
+provisioning:
+
+| Property | **Option A** — expand Compliance Drift | **Option B** — separate App |
+| --- | --- | --- |
+| App | Add to existing `CCTC Compliance Drift` | New `CCTC Project Enforcement` |
+| Secrets used by the three workflows | `ORG_COMPLIANCE_DRIFT_APP_*` (after renaming refs) | `ORG_PROJECT_ENFORCEMENT_APP_*` |
+| Operational benefit | One App to rotate; one secret pair | Clean audit-log attribution; revoke independently |
+| Operational cost | A compromised key now affects both subsystems | One more App to provision, install, and rotate |
+
+Permissions either App must end up with for the project-enforcement
+workflows to work:
+
+| Permission | Access | Why |
+| --- | --- | --- |
+| Organization → Projects | Read & Write | Read board state via GraphQL; revert illegal moves; run the PR promoter |
+| Organization → Members | Read | Resolve approver-field GitHub usernames; discover unmonitored clones |
+| Organization → Custom properties | Read | Decide which boards to enforce on (already present on Drift) |
+| Repository → Contents | Read & Write | Read `.compliance.yml` + PR state; commit the `_project-state` snapshot branch |
+| Repository → Issues | **Write** | Post `process-violation` comments and clear `process-override:approved` labels |
+| Repository → Pull requests | Read | Resolve `closingIssuesReferences` and check-run status |
+| Repository → Metadata | Read | Mandatory baseline |
+
+The Compliance Drift App at row 2 above does **not** today hold
+Issues:write — Option A requires adding it.
+
+The decision is operational, not regulatory. The full walkthrough for
+both options is in
+[`docs/project-enforcement-app-setup.md`](https://github.com/CCTC-team/.github/blob/main/docs/project-enforcement-app-setup.md).
+
+See [[Project-Board-Enforcement]] for what the token does once provisioned.
+
+## Why three Apps (or four), not one
 
 Each App holds the narrowest permission set its workflow needs:
 
@@ -105,7 +145,8 @@ The shape of the work is the same for any future Apps:
 
 ## Token minting in workflows
 
-All three workflows use `actions/create-github-app-token@v3`:
+Every workflow that consumes an org App token uses
+`actions/create-github-app-token@v3`:
 
 ```yaml
 - name: Generate app token
@@ -151,8 +192,10 @@ To rotate:
 
 ## Runner
 
-All three workflows run on `ubuntu-latest` GitHub-hosted runners.
-None needs a signing key on the runner itself — every workflow
-commits through its GitHub App + Contents API, and GitHub signs
-those commits server-side. See [[ALCOA-and-Signed-Commits]] for the
-matrix of when runner-side signing *would* be needed.
+Every org-automation workflow that consumes an App token runs on
+`ubuntu-latest` GitHub-hosted runners (label sync, compliance drift,
+property sync, plus the three project-enforcement workflows). None
+needs a signing key on the runner itself — every workflow commits
+through its GitHub App + Contents API, and GitHub signs those commits
+server-side. See [[ALCOA-and-Signed-Commits]] for the matrix of when
+runner-side signing *would* be needed.
