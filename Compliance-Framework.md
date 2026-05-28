@@ -21,45 +21,24 @@ This page is the orientation; details split across:
 
 ## The architecture
 
-```
-┌──────────────────────────────────────────────────────────────┐
-│ 0. System-category questionnaire + signed proforma            │
-│    (human decision, committed in-repo as audit evidence)      │
-└──────────────────────────────────────────────────────────────┘
-                              │ produces the value for
-                              ▼
-┌──────────────────────────────────────────────────────────────┐
-│ 1. system_category  (org custom property, schema-defined)    │
-│    critical-trial │ trial-governance │ personal-data │ none   │
-└──────────────────────────────────────────────────────────────┘
-                              │
-            ┌─────────────────┼─────────────────┐
-            ▼                 ▼                 ▼
-┌────────────────────┐ ┌───────────────┐ ┌──────────────────┐
-│ 2. .compliance.yml │ │ 3. Rulesets   │ │ 4. Drift workflow│
-│    in each         │ │    A and B    │ │    nightly       │
-│    regulated repo  │ │    (org-level)│ │    audit + PR    │
-└────────────────────┘ └───────────────┘ └──────────────────┘
-            │
-            ▼
-┌──────────────────────────────────────────────────────────────┐
-│ 5. compliance-check.yml (reusable) — metadata validator       │
-│    Validates .compliance.yml on every PR.                     │
-└──────────────────────────────────────────────────────────────┘
-            │
-            ▼
-┌──────────────────────────────────────────────────────────────┐
-│ 6. gxp-traceability.yml (reusable) — per-change traceability  │
-│    gate. Reads validated_paths from .compliance.yml; requires │
-│    Risk ID + Requirement ID on every closing regulated issue. │
-└──────────────────────────────────────────────────────────────┘
-            │
-            ▼
-┌──────────────────────────────────────────────────────────────┐
-│ 7. Validation project (copy of org-level Project 30)          │
-│    Mirrors the issue's Risk ID / Requirement ID onto a card   │
-│    plus QA-facing fields (Test Type, Approver, Signoff Date). │
-└──────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    Q["<b>0. System-category questionnaire + signed proforma</b><br/><i>Human decision, committed in-repo as audit evidence</i>"]
+    C["<b>1. system_category</b> (org custom property, schema-defined)<br/>critical-trial • trial-governance • personal-data • none"]
+    Y["<b>2. .compliance.yml</b><br/>in each regulated repo"]
+    R["<b>3. Rulesets A and B</b><br/>org-level"]
+    D["<b>4. Drift workflow</b><br/>nightly audit + PR"]
+    CC["<b>5. compliance-check.yml</b> (reusable) — metadata validator<br/>Validates .compliance.yml on every PR"]
+    GX["<b>6. gxp-traceability.yml</b> (reusable) — per-change traceability gate<br/>Reads validated_paths from .compliance.yml;<br/>requires Risk ID + Requirement ID on every closing regulated issue"]
+    P["<b>7. Validation project</b> (copy of org-level Project 30)<br/>Mirrors Risk ID / Requirement ID onto a card<br/>plus QA fields (Test Type, Approver, Signoff Date)"]
+
+    Q -- "produces value for" --> C
+    C --> Y
+    C --> R
+    C --> D
+    Y --> CC
+    CC --> GX
+    GX --> P
 ```
 
 0. **System-category questionnaire + signed proforma.** The human
