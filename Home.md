@@ -32,14 +32,19 @@ one or more pages for each.
   for the why and follow [`docs/commit-signing-setup.md`](https://github.com/CCTC-team/.github/blob/main/docs/commit-signing-setup.md)
   to get set up.
 - **Owner of a repo about to be tagged regulated** — read
+  [[System-Category-Questionnaire]] first (you need a signed
+  proforma before the org property is set), then
   [[Onboarding-a-Regulated-Repo]].
+- **Tech lead inception'ing new software** — run the
+  [[System-Category-Questionnaire]] *before* anything else; the
+  outcome determines which gates the repo needs.
 - **Org admin maintaining this repo** — start with
   [[Operations-Runbook]] and [[Repository-Layout]].
 - **Inspector / QA lead reading for assurance** — read
-  [[Compliance-Framework]], [[Compliance-Schema]],
-  [[GxP-Traceability-Gate]], [[Validation-Project-Template]],
-  [[Branch-Protection-Rulesets]] and [[ALCOA-and-Signed-Commits]] in
-  that order.
+  [[Compliance-Framework]], [[System-Category-Questionnaire]],
+  [[Compliance-Schema]], [[GxP-Traceability-Gate]],
+  [[Validation-Project-Template]], [[Branch-Protection-Rulesets]] and
+  [[ALCOA-and-Signed-Commits]] in that order.
 
 ## Conventions used in this wiki
 

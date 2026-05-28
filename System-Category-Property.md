@@ -65,6 +65,15 @@ mirroring the setup into another org (or restoring it after deletion).
 
 ## Setting the property on a repo
 
+> **Don't set the property until the categorisation proforma is
+> signed off.** The org property is the *consequence* of the
+> categorisation decision, not the decision itself. The technical
+> lead drafts and the QA lead signs the proforma at
+> `docs/compliance/system-category-assessment.md`
+> (template at [`templates/compliance/system-category-assessment.md`](https://github.com/CCTC-team/.github/blob/main/templates/compliance/system-category-assessment.md))
+> before any `gh api PATCH` against `/properties/values`. See
+> [[System-Category-Questionnaire]].
+
 Single repo:
 
 ```bash

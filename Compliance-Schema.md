@@ -5,6 +5,12 @@ at the repo root. The drift workflow copies it into each regulated repo
 at `.github/compliance.schema.json` so the validator can run against it
 locally without cross-repo authentication.
 
+The **values** that populate the fields below are decided by the
+upstream categorisation process — see
+[[System-Category-Questionnaire]]. This page documents what each field
+means and the schema's constraints; the proforma documents *why* a
+given value was chosen.
+
 ## Required vs. optional fields
 
 **Always required** (regardless of category):
@@ -92,10 +98,14 @@ definition (no configuration or code to validate).
 
 ### `retention_years` (integer 1–50)
 
-Minimum retention period in years. UK CT Regs require **25 years** for
-trial records. Required for `critical-trial` and `trial-governance`;
-optional for `personal-data` (where UK-GDPR storage-limitation drives
-*shorter* retention, not longer).
+Minimum retention period in years. UK CT Regs (as amended by SI
+2025/538, in force **28 April 2026**) require **25 years** for trial
+records on applications submitted on or after that date; pre-amendment
+trials remain on the **5-year** rule under the 2004 Regs. The
+proforma's Section D rationale should cite which regime applies.
+Required for `critical-trial` and `trial-governance`; optional for
+`personal-data` (where UK-GDPR storage-limitation drives *shorter*
+retention, not longer).
 
 ### `audit_trail_kind` (enum)
 

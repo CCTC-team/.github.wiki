@@ -9,6 +9,7 @@ that mean for how we treat it?".
 
 This page is the orientation; details split across:
 
+- [[System-Category-Questionnaire]] — the decision-tree and proforma a repo runs *before* anything else; it produces the values everything below acts on
 - [[System-Category-Property]] — the org custom property that drives everything
 - [[Compliance-Schema]] — the `.compliance.yml` schema fields and rules
 - [[Compliance-Check-Workflow]] — the reusable PR-time validator
@@ -21,6 +22,12 @@ This page is the orientation; details split across:
 ## The architecture
 
 ```
+┌──────────────────────────────────────────────────────────────┐
+│ 0. System-category questionnaire + signed proforma            │
+│    (human decision, committed in-repo as audit evidence)      │
+└──────────────────────────────────────────────────────────────┘
+                              │ produces the value for
+                              ▼
 ┌──────────────────────────────────────────────────────────────┐
 │ 1. system_category  (org custom property, schema-defined)    │
 │    critical-trial │ trial-governance │ personal-data │ none   │
@@ -54,6 +61,18 @@ This page is the orientation; details split across:
 │    plus QA-facing fields (Test Type, Approver, Signoff Date). │
 └──────────────────────────────────────────────────────────────┘
 ```
+
+0. **System-category questionnaire + signed proforma.** The human
+   categorisation decision, taken at the inception of new software
+   (or whenever an existing repo's scope changes) and committed in
+   the regulated repo at
+   `docs/compliance/system-category-assessment.md`. The four-section
+   decision tree in [`docs/system-category-questionnaire.md`](https://github.com/CCTC-team/.github/blob/main/docs/system-category-questionnaire.md)
+   produces the values that populate the org property *and*
+   `.compliance.yml`. The QA reviewer's signed commit on the
+   proforma is the attributable sign-off. See
+   [[System-Category-Questionnaire]]. Without a signed proforma,
+   the rest of the chain has no audit-trailed justification.
 
 1. **`system_category` (org custom property).** GitHub-native, schema-
    defined, only org admins can change it. The four allowed values are
@@ -113,6 +132,13 @@ defines:
 | `trial-governance` | Trial metadata, no patient data. System validation + document retention apply. | eTMF, CTMS, QMS, project trackers |
 | `personal-data` | Personal data with no trial nexus. UK-GDPR / DPA only. | HR-adjacent tooling, contact databases |
 | `none` | Pure infrastructure. No `.compliance.yml` expected. | Dev tooling, infra repos |
+
+Don't pick a value from this table by intuition — work through the
+decision tree in [[System-Category-Questionnaire]]. The 19 worked
+examples there cover the non-obvious cases (read-only dashboards,
+shared libraries, sample chain-of-custody tools, CT.gov-fed status
+boards) that consistently get under-classified when teams pattern-
+match against a short table like the one above.
 
 ## Regulatory pillars
 

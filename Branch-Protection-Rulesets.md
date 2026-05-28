@@ -42,7 +42,7 @@ Rules:
 
 | Rule | Setting | Regulatory driver |
 | --- | --- | --- |
-| Require PR | `required_approving_review_count: 1` | ICH E6(R3) §3.16 |
+| Require PR | `required_approving_review_count: 1` | ICH E6(R3) Principle 10 (Roles and Responsibilities) + §3.10 (Quality Management); MHRA GxP-DI segregation of duties |
 | Approver ≠ last pusher | `require_last_push_approval: true` | Segregation of duties |
 | Dismiss stale reviews on push | `dismiss_stale_reviews_on_push: true` | Approval reflects the *final* code, not an earlier version |
 | Code-owner review | `require_code_owner_review: true` (no-op if CODEOWNERS empty) | Routes review to the responsible party as CODEOWNERS gets populated |
@@ -68,10 +68,12 @@ Both of the following must be true before flipping to `active`:
    Insights` — no violations are being logged in evaluate mode.
 2. **CODEOWNERS** (or an equivalent reviewer assignment) is set up
    for each `critical-trial` repo such that any PR routes to at least
-   one reviewer who is not the PR author. ICH E6(R3) §3.16 four-eyes
-   review cannot be satisfied by a single person, and zero bypass
-   actors means a PR with no available reviewer cannot merge once
-   the ruleset is active.
+   one reviewer who is not the PR author. ICH E6(R3) Principle 10 +
+   §3.10 (reinforced by MHRA GxP-DI segregation of duties) cannot be
+   satisfied by a single person, and zero bypass actors means a PR
+   with no available reviewer cannot merge once the ruleset is
+   active. (§3.16 *Data and Records* is the right cite for the
+   signing / audit-trail rule, not for four-eyes review.)
 
 ## Ruleset B — `cctc-regulated-non-critical`
 

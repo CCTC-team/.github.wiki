@@ -1,30 +1,44 @@
 # Onboarding a regulated repo
 
-Use this page when an existing CCTC repo needs to enter the compliance
-framework — typically because the work it does has been re-scoped to
-touch trial data, trial metadata, or personal data.
+Use this page when:
 
-## The six things a regulated repo needs
+- A **new software artefact is being inception'd** and you need to
+  decide whether it belongs in the regulated estate at all, or
+- An **existing CCTC repo** needs to enter the framework because
+  the work it does has been re-scoped to touch trial data, trial
+  metadata, or personal data.
 
-1. `.github/compliance.schema.json` — canonical schema copy
-2. `.compliance.yml` — repo-specific metadata (declare
+In both cases the first thing to do is **not** to set the org
+property — it is to run the categorisation questionnaire, complete
+the proforma, and have QA sign it off. The org property is the
+mechanical consequence of that decision, not the decision itself.
+
+## The seven things a regulated repo needs
+
+1. `docs/compliance/system-category-assessment.md` — completed
+   proforma; QA-signed. **This is the entry ticket. Without it the
+   org property has no audit-trailed justification.**
+2. `.github/compliance.schema.json` — canonical schema copy
+3. `.compliance.yml` — repo-specific metadata (declare
    `validated_paths` if you've decided your validated set; otherwise
    omit and accept the gate's strict-mode default)
-3. `README.md` carrying `<!-- compliance:banner -->`
-4. `CONTRIBUTING-regulated.md` — canonical contributing rules
-5. `.github/workflows/compliance.yml` — caller for the metadata
+4. `README.md` carrying `<!-- compliance:banner -->`
+5. `CONTRIBUTING-regulated.md` — canonical contributing rules
+6. `.github/workflows/compliance.yml` — caller for the metadata
    validator
-6. `.github/workflows/gxp-traceability.yml` — caller for the
+7. `.github/workflows/gxp-traceability.yml` — caller for the
    per-PR traceability gate (`enforcement: evaluate` initially)
 
-All six are auto-installable by the drift workflow. You don't have to
-hand-commit any of them — set the property, wait for drift, merge the
-PR.
+Items 2–7 are auto-installable by the drift workflow — once the
+property is set, the nightly run will stub them. Item 1 is **not**
+auto-installed: it is the human decision the rest of the system
+depends on, and only the technical lead + QA reviewer can produce
+it. Commit the proforma by hand (signed commit) before the property
+is set.
 
-Beyond the six in-repo files, the repo needs one **out-of-repo**
-artefact:
+Beyond those, the repo needs one **out-of-repo** artefact:
 
-7. A **validation project** — a Projects v2 board copied from
+8. A **validation project** — a Projects v2 board copied from
    [`[TEMPLATE] Regulatory Compliance`](https://github.com/orgs/CCTC-team/projects/30)
    (Project number 30, org-level). One card per User Requirement.
    See [[Validation-Project-Template]] for the copy-and-name procedure.
@@ -32,9 +46,38 @@ artefact:
    issue body), but QA reads the board, so every regulated repo
    should have one.
 
+## Step 0 — Run the categorisation questionnaire
+
+Before any GitHub state changes, the technical lead drafts the
+proforma at [`templates/compliance/system-category-assessment.md`](https://github.com/CCTC-team/.github/blob/main/templates/compliance/system-category-assessment.md)
+and works through the questionnaire at [`docs/system-category-questionnaire.md`](https://github.com/CCTC-team/.github/blob/main/docs/system-category-questionnaire.md).
+The wiki orientation is at [[System-Category-Questionnaire]].
+
+Outcomes:
+
+- Section A — `system_category` value (`critical-trial` /
+  `trial-governance` / `personal-data` / `none`).
+- Section B — `gamp_category` (3 / 4 / 5; `critical-trial` is
+  restricted to 4 or 5).
+- Section C — which `regulatory_pillars` are `in-scope` /
+  `partial` / `out-of-scope`, with rationale per pillar.
+- Section D — for `critical-trial` only, the inspector-readiness
+  fields (`audit_trail_kind`, `account_model`, `pid_boundary`,
+  `retention_years`, `csv_evidence`, and the `requirements.*` block).
+
+The QA reviewer named in `contacts.qa_lead` checks the cross-check
+list at the bottom of the proforma and signs the commit that adds
+it to the repo. **The signed commit is the QA signature** —
+unsigned commits do not count as sign-off.
+
+If Section A landed on `none`, stop here. The rest of this page
+does not apply. Record the "considered and ruled out" decision in
+the QMS so it is recoverable if the system later changes scope.
+
 ## Step 1 — Set the org property
 
-An org admin sets `system_category` on the repo:
+With Step 0 signed off, an org admin sets `system_category` on the
+repo:
 
 ```bash
 gh api -X PATCH /orgs/CCTC-team/properties/values --input - <<'JSON'
@@ -84,29 +127,51 @@ of:
 - CONTRIBUTING-regulated.md drift
 - gxp-traceability caller workflow missing (stubbed)
 
-## Step 3 — Fill in the stubbed `.compliance.yml`
+## Step 3 — Fill in the stubbed `.compliance.yml` from the proforma
 
 The auto-stubbed `.compliance.yml` is structurally valid but
-inspector-shaped only after a human fills in the `TODO` fields. At
-minimum:
+inspector-shaped only after a human fills in the `TODO` fields.
+**The source of those values is the Step 0 proforma** — copy each
+field across rather than re-deciding it here. At minimum:
 
-- `regulatory_pillars[].notes` for `uk-statutory` (trial activity
-  description) and `infra-security` (hosting posture)
-- `csv_evidence` — URL or repo path to the validation pack
-- `contacts.qa_lead` — actual person, not `TODO@cctc-team`
-- `contacts.data_protection_officer`
+- `system_category` and `gamp_category` — from proforma Sections A
+  and B. The schema rejects a `critical-trial` with `gamp_category:
+  3`.
+- `regulatory_pillars[]` with `status` and `notes` for each — from
+  proforma Section C. Include all six pillars, including the
+  `out-of-scope` ones.
+- `csv_evidence` — URL or repo path to the validation pack, taken
+  from the proforma's Section D row of the same name.
+- `contacts.qa_lead` — actual person, not `TODO@cctc-team`.
+- `contacts.data_protection_officer`.
 
-For `critical-trial` repos, also verify the inspector-readiness
-fields are honest:
+For `critical-trial` repos, also copy the inspector-readiness fields
+from proforma Section D — `audit_trail_kind`, `account_model`,
+`pid_boundary`, `retention_years`, and the `requirements.*` block
+(`audit_trail`, `electronic_signatures`, `validation_documentation`,
+`change_control`, `access_review_frequency`). The schema's `allOf`
+conditional requires the `requirements` object to be present and
+to carry at least `audit_trail`, `validation_documentation`, and
+`change_control`.
 
-- `audit_trail_kind` — `extractable` is the inspector-expected answer
+Honesty checks worth re-stating:
+
+- `audit_trail_kind` — `extractable` is the inspector-expected answer.
 - `account_model` — `named` is the safe answer; flag `shared` or
-  `mixed` for remediation
-- `pid_boundary` — usually `separated` for an EDC
+  `mixed` for remediation.
+- `pid_boundary` — usually `separated` for an EDC.
+- `retention_years` — for trials with applications submitted on or
+  after **28 April 2026** (SI 2025/538 commencement), use **25**.
+  Pre-amendment trials remain on the 2004 Regs' 5-year rule;
+  record which regime applies in the proforma rationale.
 
 Bump `last_reviewed` to today (or whatever date you actually did the
 review), and merge the PR. This is now the audit-trail entry for
 "repo X entered regulation on date Y".
+
+If any of these values disagrees with the proforma after filling in,
+the proforma is wrong (the proforma is the decision; the YAML is a
+restatement). Fix the proforma, re-sign, and copy across again.
 
 ## Step 4 — Verify the validator runs
 

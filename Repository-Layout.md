@@ -82,6 +82,7 @@ that does). Edit them here to change the rules for the whole org.
 | `templates/compliance/README-banner.md` | The `<!-- compliance:banner -->` block prepended to a regulated repo's README. Drift adds it when missing. |
 | `templates/compliance/caller-workflow.yml` | Caller pointing at the reusable `compliance-check.yml`. Drift adds this to repos that don't have it (then leaves it alone — repos own their callers). |
 | `templates/compliance/gxp-traceability-caller.yml` | Caller for the reusable `gxp-traceability.yml` gate. Stubbed by drift in `enforcement: evaluate` if missing; **never overwritten** so a repo's flip to `active` is sticky. See [[GxP-Traceability-Gate]]. |
+| `templates/compliance/system-category-assessment.md` | Per-repo proforma capturing the categorisation decision *and* the reasoning. Copied by hand into each regulated repo at `docs/compliance/system-category-assessment.md` and signed by QA. Not auto-installed by drift — it is the human decision the rest of the framework depends on. See [[System-Category-Questionnaire]]. |
 
 ## `docs/` — narrative documentation
 
@@ -90,3 +91,4 @@ that does). Edit them here to change the rules for the whole org.
 | `docs/alcoa-sdlc-rationale.md` | Inspector-facing rationale for why signed commits are enforced across all regulated repos. Mirrored on the wiki at [[ALCOA-and-Signed-Commits]]. |
 | `docs/commit-signing-setup.md` | Developer-facing SSH/GPG signing setup, including the self-hosted runner cases. |
 | `docs/compliance-drift-app-setup.md` | Step-by-step provisioning runbook for the `CCTC Compliance Drift` GitHub App. |
+| `docs/system-category-questionnaire.md` | The four-section decision tree (`system_category`, `gamp_category`, `regulatory_pillars`, inspector-readiness) with 19 worked examples and borderline-case rationale. Source of the categorisation method. Mirrored on the wiki at [[System-Category-Questionnaire]]. |
