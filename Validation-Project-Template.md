@@ -37,8 +37,7 @@ an inspector asks "show me the validation history for feature X".
 
 ## Why card = one User Requirement
 
-The framework's authoring rule — repeated in [`feature.yml`](https://github.com/CCTC-team/.github/blob/main/.github/ISSUE_TEMPLATE/feature.yml)
-and [`validation.yml`](https://github.com/CCTC-team/.github/blob/main/.github/ISSUE_TEMPLATE/validation.yml)
+The framework's authoring rule — repeated in [`regulated_feature.yml`](https://github.com/CCTC-team/.github/blob/main/.github/ISSUE_TEMPLATE/regulated_feature.yml)
 — is **one card = one User Requirement = one issue = one Risk ID +
 Requirement ID pair**.
 
@@ -58,7 +57,7 @@ That granularity is deliberate:
 For every regulated feature there are three places the same data
 lives, populated in this order:
 
-1. **Issue** — opened with `feature.yml` or `validation.yml`. The
+1. **Issue** — opened with `regulated_feature.yml`. The
    issue **body** carries the canonical `Risk ID:` and
    `Requirement ID:` lines (the regex the gate parses keys off those
    exact labels). The issue auto-receives the `regulated` and
@@ -189,5 +188,5 @@ board — useful when QA does the annual sweep.
   Risk ID / Requirement ID lines the project template implies.
 - [[Compliance-Schema]] — the `.compliance.yml` fields that
   declare which paths the gate considers in-scope.
-- [[Community-Health-Files]] — the `feature.yml` and `validation.yml`
-  issue templates that seed the values mirrored onto each card.
+- [[Community-Health-Files]] — the `regulated_feature.yml` issue
+  template that seeds the values mirrored onto each card.

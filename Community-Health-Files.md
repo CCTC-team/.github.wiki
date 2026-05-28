@@ -29,10 +29,10 @@ repos in the same org — GitHub's platform rule, not a CCTC choice.)
 
 ## Issue templates
 
-All four forms live under [`.github/ISSUE_TEMPLATE/`](https://github.com/CCTC-team/.github/tree/main/.github/ISSUE_TEMPLATE).
-Two of them (`feature.yml` and `validation.yml`) are the regulated
-forms that populate the Risk ID / Requirement ID lines the
-[[GxP-Traceability-Gate]] enforces — keep them open before opening a
+All three forms live under [`.github/ISSUE_TEMPLATE/`](https://github.com/CCTC-team/.github/tree/main/.github/ISSUE_TEMPLATE).
+One of them (`regulated_feature.yml`) is the regulated form that
+populates the Risk ID / Requirement ID lines the
+[[GxP-Traceability-Gate]] enforces — keep it open before opening a
 PR against a regulated repo.
 
 ### `bug_report.yml`
@@ -64,10 +64,11 @@ Labels auto-applied: `enhancement`, `triage`. Note: feature requests
 are deferred during active alpha/beta testing phases until V&V is
 complete.
 
-### `feature.yml` — regulated feature (V&V)
+### `regulated_feature.yml` — regulated feature (V&V)
 
-The general-purpose regulated-feature form. **One card = one User
-Requirement**, matching the [[Validation-Project-Template]] convention.
+The regulated-feature form for any GxP-regulated repo. **One card =
+one User Requirement**, matching the [[Validation-Project-Template]]
+convention.
 
 Fields collected:
 
@@ -93,28 +94,6 @@ After creating the issue, add it to the repo's copy of the
 [[Validation-Project-Template]] and mirror **Risk ID**, **Requirement
 ID**, **Test Type**, **Critical-to-Quality**, **Approver**, **QA
 Signoff Date**, **Deviation Ref** onto the card.
-
-### `validation.yml` — V&V (CCTC_Components variant)
-
-Same Risk ID / Requirement ID contract as `feature.yml`, but with a
-field layout for products whose test artefacts are split into
-**Functional scripts** (`.feature`) and **Test files** (`.cs` /
-`.fs`).
-
-Fields collected:
-
-- **Risk ID** (required) — same as `feature.yml`.
-- **Requirement ID** (required) — same.
-- **Brief description**.
-- **User specs:** — URL to a `.spec` file. Label parsed by `gh-val`.
-- **Functional scripts:** — one Gherkin `.feature` URL per line.
-- **Test files:** — one step-definition `.cs` / `.fs` URL per line.
-- **Pre review** / **Post review** checkboxes.
-
-Labels auto-applied: `validation`, `regulated`, `triage`.
-
-Use this template for repos that follow the CCTC_Components V&V
-layout. Use `feature.yml` for everything else.
 
 ### `config.yml`
 

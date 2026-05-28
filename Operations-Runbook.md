@@ -301,7 +301,7 @@ weakens the gate, so the change needs deliberate approval.
 The "Traceability gate" step summary on the PR lists every closing
 issue and the Risk ID / Requirement ID it parsed. Common cases:
 
-- Issue created before `feature.yml` / `validation.yml` existed →
+- Issue created before `regulated_feature.yml` existed →
   hand-edit the issue body to add `Risk ID:` / `Requirement ID:`
   lines.
 - PR closes no issue → add `Closes #N` to the PR body or sidebar.

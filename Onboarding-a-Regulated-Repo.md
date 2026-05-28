@@ -194,8 +194,7 @@ copy**. Name the copy `<repo-name> — Validation`, place it under the
 `CCTC-team` org, and connect it to the regulated repo.
 
 Add the regulated repo so issues opened from
-[`feature.yml`](https://github.com/CCTC-team/.github/blob/main/.github/ISSUE_TEMPLATE/feature.yml)
-/ [`validation.yml`](https://github.com/CCTC-team/.github/blob/main/.github/ISSUE_TEMPLATE/validation.yml)
+[`regulated_feature.yml`](https://github.com/CCTC-team/.github/blob/main/.github/ISSUE_TEMPLATE/regulated_feature.yml)
 can be added to the board. Each card mirrors the Risk ID and
 Requirement ID from the issue body and carries the additional QA
 fields (Test Type, Critical-to-Quality, Approver, QA Signoff Date,
@@ -218,7 +217,7 @@ Watch a cycle of real PRs (typically 1–2 weeks) for false positives:
 - PRs flagged that shouldn't be — adjust `validated_paths` /
   `exempt_paths` in `.compliance.yml`.
 - PRs that pass but shouldn't — usually means the issue was created
-  outside the `feature.yml` template and is missing the parseable
+  outside the `regulated_feature.yml` template and is missing the parseable
   `Risk ID:` / `Requirement ID:` lines.
 
 Once the gate is producing zero false positives, flip the caller's

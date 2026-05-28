@@ -30,8 +30,7 @@ private) that does not define its own equivalent. See
 | `.github/pull_request_template.md` | Default PR template carrying the clinical/compliance checklist. |
 | `.github/ISSUE_TEMPLATE/bug_report.yml` | Standard bug report form with severity, environment, application, PID-acknowledgement fields. |
 | `.github/ISSUE_TEMPLATE/feature_request.yml` | Lightweight feature request form (deferred during alpha/beta). |
-| `.github/ISSUE_TEMPLATE/feature.yml` | Regulated feature (V&V) form. Captures Risk ID, Requirement ID, URS link, Gherkin `.feature` links. Auto-applies `regulated` + `validation` labels. Body fields are parsed by gh-val and read by the GxP traceability gate. |
-| `.github/ISSUE_TEMPLATE/validation.yml` | V&V form for the CCTC_Components variant (functional scripts + test files split). Same Risk ID / Requirement ID contract as `feature.yml`. |
+| `.github/ISSUE_TEMPLATE/regulated_feature.yml` | Regulated feature (V&V) form. Captures Risk ID, Requirement ID, URS link, Gherkin `.feature` links. Auto-applies `regulated` + `validation` labels. Body fields are parsed by gh-val and read by the GxP traceability gate. |
 | `.github/ISSUE_TEMPLATE/config.yml` | Disables blank issues; adds security advisory + support email contact links. |
 
 ## `.github/workflows/` — org automation

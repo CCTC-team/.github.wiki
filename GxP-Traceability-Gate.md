@@ -37,9 +37,8 @@ For every PR against `main` (or `develop`) in a regulated repo:
      `Risk ID:` and `Requirement ID:` lines in its body.
 
 The Risk ID and Requirement ID fields are populated automatically when
-you open the issue with the [`feature.yml`](https://github.com/CCTC-team/.github/blob/main/.github/ISSUE_TEMPLATE/feature.yml)
-or [`validation.yml`](https://github.com/CCTC-team/.github/blob/main/.github/ISSUE_TEMPLATE/validation.yml)
-issue templates and mirrored onto the corresponding card in the
+you open the issue with the [`regulated_feature.yml`](https://github.com/CCTC-team/.github/blob/main/.github/ISSUE_TEMPLATE/regulated_feature.yml)
+issue template and mirrored onto the corresponding card in the
 validation project — see [[Validation-Project-Template]].
 
 ## Enforcement modes
@@ -181,8 +180,8 @@ the rows the gate would (or did) block on.
 | Annotation / failure | What it means | Fix |
 | --- | --- | --- |
 | `PR closes no issues. A PR touching validated paths must include 'Closes #N' …` | The PR sidebar / body has no `Closes #N` / `Fixes #N` link to a regulated issue. | Add the linkage, or narrow `validated_paths` if the change is genuinely out-of-scope. |
-| `PR closes issues but none carry the 'regulated' label.` | The linked issue is an ordinary bug / chore; it doesn't represent a validated requirement. | Open a regulated feature issue with [`feature.yml`](https://github.com/CCTC-team/.github/blob/main/.github/ISSUE_TEMPLATE/feature.yml), or apply the `regulated` label to an existing issue that genuinely is a validated requirement. |
-| `Linked regulated issue #N is missing Risk ID, Requirement ID.` | The issue body is missing one or both of the parseable lines. | Edit the issue and add `Risk ID:` and `Requirement ID:` lines. If the issue was opened from `feature.yml` / `validation.yml` those fields are required at creation, so most missed cases are old, hand-created issues. |
+| `PR closes issues but none carry the 'regulated' label.` | The linked issue is an ordinary bug / chore; it doesn't represent a validated requirement. | Open a regulated feature issue with [`regulated_feature.yml`](https://github.com/CCTC-team/.github/blob/main/.github/ISSUE_TEMPLATE/regulated_feature.yml), or apply the `regulated` label to an existing issue that genuinely is a validated requirement. |
+| `Linked regulated issue #N is missing Risk ID, Requirement ID.` | The issue body is missing one or both of the parseable lines. | Edit the issue and add `Risk ID:` and `Requirement ID:` lines. If the issue was opened from `regulated_feature.yml` those fields are required at creation, so most missed cases are old, hand-created issues. |
 | `Gate would have failed in active mode — emitting warnings, exiting 0 (evaluate).` | Informational; the gate is in `evaluate` mode and found violations it would have failed on. | Read the warnings above the line; decide whether to fix the PR now or defer until the flip to `active`. |
 
 ## What the gate deliberately does **not** check
@@ -222,8 +221,8 @@ the rows the gate would (or did) block on.
                               ▲
                               │
 ┌──────────────────────────────────────────────────────────────┐
-│ feature.yml / validation.yml issue templates                 │
-│  populate Risk ID + Requirement ID in the issue body          │
+│ regulated_feature.yml issue template                         │
+│  populates Risk ID + Requirement ID in the issue body         │
 └──────────────────────────────────────────────────────────────┘
                               │
                               ▼
