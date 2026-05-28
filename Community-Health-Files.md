@@ -40,7 +40,7 @@ PR against a regulated repo.
 Fields collected:
 
 - **Severity** (Critical → Low) with patient-safety framing
-- **Environment** (Production / Staging-UAT / Development / Alpha / Beta)
+- **Environment** (Production / Staging / UAT / Development / Alpha test / Beta test)
 - **Application / Component** (free-text)
 - **What happened / Steps to reproduce / Expected behaviour**
 - **Browser / OS** (optional)
@@ -54,8 +54,8 @@ Labels auto-applied: `bug`, `triage`.
 Fields collected:
 
 - **Problem statement / Proposed solution**
-- **Users affected** (multi-select — All, Admins, Trial Admins,
-  Sponsor/Site, Public, Clinicians)
+- **Users affected** (multi-select — All users, Admins, Trial Admins,
+  Sponsor/Site users, Public users, Clinicians)
 - **Suggested priority** (Critical → Low; "Critical" is reserved
   for compliance/system-unusable cases)
 - **Alternatives considered** — including non-development solutions

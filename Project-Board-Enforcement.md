@@ -112,13 +112,19 @@ so each can graduate from `evaluate` to `active` independently.
 
 **How the Deviation Ref check-run match works.** The tracked tokens are
 `gxp-traceability`, `compliance`, and `gate`. A check-run counts only
-if one of its **name segments** equals a tracked token exactly,
-splitting the rendered check-run name on whitespace and `/`. Substring
-matches do not count, so an unrelated check named `aggregate-coverage`
-does **not** match `gate`, and `compliance-utils / build` does **not**
-match `compliance`. The GitHub-rendered name `<workflow> / <job>` so
-typical matches are `gxp-traceability / gate`, `compliance / validate`,
-or a workflow job literally called `gate`. The walk over the linked
+if one of its **name segments** equals a tracked token exactly. The
+match is done in two passes: first the rendered check-run name is
+split on whitespace and `/`; if no segment matches, each segment is
+re-split on `-` and the re-joined hyphenated form is tested against
+the **compound** tracked names only (`gxp-traceability`,
+`compliance`) — the bare `gate` token is deliberately excluded from
+this secondary pass so that a check called `aggregate-coverage`
+cannot match `gate`. Substring matches do not count, so
+`generate-sbom` does **not** match `gate`, and `compliance-utils /
+build` does **not** match `compliance`. The GitHub-rendered name is
+`<workflow> / <job>`, so typical matches are `gxp-traceability /
+gate`, `compliance / validate`, or a workflow job literally called
+`gate`. The walk over the linked
 PR's commit history is paginated end-to-end, so PRs with more than
 100 commits are covered without truncation — long-lived regulated
 branches cannot evade the gate by accumulating history past page one.

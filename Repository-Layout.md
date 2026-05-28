@@ -56,7 +56,7 @@ All eight workflows run on `ubuntu-latest` GitHub-hosted runners.
 | `scripts/sync-labels.sh` | Idempotent label sync. Iterates `labels.json` and calls `gh label create --force` against each repo. See [[Labels]]. |
 | `scripts/sync-property-topics.sh` | Reads the `system_category` org property and reconciles each repo's topic list so the current value appears as a topic pill on the repo home page. See [[System-Category-Property]]. |
 | `scripts/compliance-drift.sh` | Iterates regulated repos via the `system_category` custom property; restores missing scaffolding and opens (or refreshes) a single drift PR per repo. See [[Compliance-Drift-Workflow]]. |
-| `scripts/project_enforcement/` | Python package consumed by the three project-enforcement workflows: snapshot/diff, field resolver, state machine, side-effects (`actions.py`), evidence fetcher, body parser, checkbox parser, transition + drift checks, eight per-status preconditions, the nightly audit, and the PR-promoter decision logic. 182 unit tests. See [[Project-Board-Enforcement]]. |
+| `scripts/project_enforcement/` | Python package consumed by the three project-enforcement workflows: snapshot/diff, field resolver, state machine, side-effects (`actions.py`), evidence fetcher, body parser, checkbox parser, transition + drift checks, eight per-status preconditions, the nightly audit, and the PR-promoter decision logic. 200+ unit tests. See [[Project-Board-Enforcement]]. |
 
 ## `rulesets/`
 

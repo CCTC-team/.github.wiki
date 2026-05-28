@@ -49,9 +49,9 @@ current default accepts both `1` and `2` — `v2` adds the optional
 ## What the validator runs
 
 The `validate` job runs on `ubuntu-latest` with
-`permissions: contents: read` and walks through seven steps in order
-(the last one runs `if: always()` to surface the metadata regardless
-of outcome):
+`permissions: contents: read` and walks through seven checks in order
+after the initial `actions/checkout@v6` step (the last check runs
+`if: always()` to surface the metadata regardless of outcome):
 
 ### 1. Required files present
 

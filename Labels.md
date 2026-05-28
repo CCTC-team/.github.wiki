@@ -28,12 +28,24 @@ description}`:
 | `validation` | `216d15` | Validation / verification per GCP |
 | `breaking-change` | `b60205` | Backwards-incompatible change |
 | `documentation` | `0075ca` | Documentation improvement |
-| `process-violation` | `b60205` | Applied by the project-board enforcement subsystem when a card skips a required step. See [[Project-Board-Enforcement]]. |
+| `process-violation` | `b60205` | Skipped a required step in the regulated-feature lifecycle. Applied by the project-board enforcement subsystem. See [[Project-Board-Enforcement]]. |
 | `process-override:approved` | `fbca04` | Applied by an org admin to authorise a **single** bypass of the lifecycle gate. The handler removes the label after honouring it. See [[Project-Board-Enforcement]]. |
 
 The colour palette is deliberate: severity scale uses traffic-light
 colours; `compliance` (purple) is visually distinct from `security`
 (red) so the two can co-occur on the same issue without blending.
+
+### One label is *not* in `labels.json`: `regulated`
+
+The `regulated` label is applied per-issue by the
+[`regulated_feature.yml`](https://github.com/CCTC-team/.github/blob/main/.github/ISSUE_TEMPLATE/regulated_feature.yml)
+issue template (`labels: ["regulated"]` in its frontmatter), and is
+read by [[GxP-Traceability-Gate]] to decide whether a PR has to clear
+the gate. It is intentionally **not** in `labels.json`: it is created
+on demand by the issue template, not centrally synced, so regulated
+repos pick it up the first time someone files a regulated-feature
+issue. If you need it before that point (e.g. to tag an existing
+issue), create it manually with `gh label create regulated`.
 
 ## The sync script
 

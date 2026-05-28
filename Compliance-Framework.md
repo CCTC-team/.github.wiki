@@ -31,7 +31,7 @@ flowchart TD
     D["<b>4. Drift workflow</b><br/>nightly audit + PR"]
     CC["<b>5. compliance-check.yml</b> (reusable) — metadata validator<br/>Validates .compliance.yml on every PR"]
     GX["<b>6. gxp-traceability.yml</b> (reusable) — per-change traceability gate<br/>Reads validated_paths from .compliance.yml;<br/>requires Risk ID + Requirement ID on every closing regulated issue"]
-    P["<b>7. Validation project</b> (copy of org-level Project 30)<br/>Mirrors Risk ID / Requirement ID onto a card<br/>plus QA fields (Test Type, PQ Approver, PQ Signoff, QA Approver, QA Signoff)"]
+    P["<b>7. Validation project</b> (copy of org-level Project 30)<br/>Mirrors Risk ID / Requirement ID onto a card<br/>plus QA fields (Test Type, Critical-to-Quality, PQ Approver, PQ Signoff Date, QA Approver, QA Signoff Date, Deviation Ref)"]
     PE["<b>8. project-enforcement</b> — polling + audit<br/>State machine, per-column preconditions, drift checks,<br/>PR-driven forward promoter, nightly drift issue"]
 
     Q -- "produces value for" --> C

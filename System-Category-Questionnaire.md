@@ -63,7 +63,7 @@ of `.compliance.yml`.
 | **A** — decision tree | `system_category` | `critical-trial` / `trial-governance` / `personal-data` / `none` |
 | **B** — software classification | `gamp_category` | `3` / `4` / `5` (the schema's `allOf` restricts `critical-trial` to `4` or `5`) |
 | **C** — regulatory pillars | `regulatory_pillars[]` | `in-scope` / `partial` / `out-of-scope` for each of `uk-statutory`, `mhra-csv-di`, `infra-security`, `international-ehr-standards`, `eu-ct-regulation`, `samd-aimd` |
-| **D** — inspector-readiness (`critical-trial` only) | `audit_trail_kind`, `account_model`, `pid_boundary`, `retention_years`, `csv_evidence`, the `requirements.*` block | per-field enums — see [[Compliance-Schema]] |
+| **D** — inspector-readiness (`critical-trial` only) | `audit_trail_kind`, `account_model`, `pid_boundary`, `retention_years`, the `requirements.*` block (all schema-required for `critical-trial`), plus optional `csv_evidence` URL | per-field enums — see [[Compliance-Schema]] |
 
 Stop at the first **Yes** in Section A — the question that triggers
 is the category. "I'm not sure" is never `none`; escalate to QA.
