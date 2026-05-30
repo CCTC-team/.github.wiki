@@ -59,6 +59,10 @@ SBOM); the remaining build/test/deploy/verify/sign steps are general best
 practice expected of all software repos. See [[Release-Build-Contract]] for
 the per-target scope.
 
+> **This page assumes one repo produces the release.** Releasing a *system*
+> that spans several repos (e.g. UI + API + a shared package) is an
+> unresolved design question — see [[Release-Multi-Repo]].
+
 ## The three layers
 
 A regulated change moves through **three independent layers**. Keeping them
