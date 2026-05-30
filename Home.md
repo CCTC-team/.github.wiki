@@ -45,6 +45,7 @@ one or more pages for each.
   [[Compliance-Framework]], [[System-Category-Questionnaire]],
   [[Compliance-Schema]], [[GxP-Traceability-Gate]],
   [[Validation-Project-Template]], [[Project-Board-Enforcement]],
+  [[Release-Process]] *(target — being implemented)*,
   [[Branch-Protection-Rulesets]] and [[ALCOA-and-Signed-Commits]] in
   that order.
 

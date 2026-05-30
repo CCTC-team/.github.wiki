@@ -17,6 +17,8 @@ This page is the orientation; details split across:
 - [[GxP-Traceability-Gate]] — the reusable PR gate enforcing per-change traceability
 - [[Validation-Project-Template]] — the org-level Projects v2 template every regulated repo copies
 - [[Project-Board-Enforcement]] — the polling subsystem that holds the lifecycle board to its own rules
+- [[Release-Process]] *(target)* — the end-state release process: validate→authorise→distribute, build-once, durable inspectable Releases
+- [[Release-Build-Contract]] *(target)* — the tool-agnostic build-target contract every regulated repo's build plugs into
 - [[Branch-Protection-Rulesets]] — how the same property gates merging
 - [[ALCOA-and-Signed-Commits]] — why signed commits sit across all regulated repos
 
