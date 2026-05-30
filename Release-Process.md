@@ -74,10 +74,14 @@ distinct is what makes the audit story clean.
 
 ```mermaid
 flowchart LR
-    T["Triage"] --> RL["Risk linked"] --> RD["Requirement defined"] --> DV["In development"] --> CR["Code review"] --> VV["V&V tests pass"] --> PQ["PQ review<br/>(feature-level)"] --> QA["QA approved<br/>(feature-level)"] --> REL["Released"]
+    T["Triage"] --> RL["Risk linked"] --> RD["Requirement defined"] --> DV["In development"] --> CR["Code review"] --> VV["V&V tests pass"] --> PQ["👤 PQ review<br/>(feature-level)"] --> QA["👤 QA approved<br/>(feature-level)"] --> REL["Released"]
     class QA,REL relhi
     classDef relhi fill:#dfe9ff,stroke:#3b6ea5,stroke-width:2px,color:#3b6ea5
 ```
+
+> **👤 = a human sign-off.** `PQ review` and `QA approved` require a named
+> approver; the other transitions are routine workflow / automated
+> promotions.
 
 `QA approved` issues that share a milestone feed the release pipeline;
 `Released` is reached **only** when the pipeline publishes the qualifying
@@ -101,7 +105,7 @@ release-candidate environment and an authorisation gate to production.
 
 ```mermaid
 flowchart TB
-    MS["Milestone vX.Y.Z<br/>QA-approved issues = release scope"] == "release manager · workflow_dispatch" ==> A1
+    MS["Milestone vX.Y.Z<br/>QA-approved issues = release scope"] == "👤 release manager · workflow_dispatch" ==> A1
 
     subgraph JOBA["Job A — PRE-gate · build · validate · stage"]
         direction TB
@@ -109,8 +113,8 @@ flowchart TB
     end
 
     A5 == "deploy digest" ==> RCENV[("RC / PQ env<br/>pipeline-only · frozen<br/>production-equivalent")]
-    A5 --> GATE{{"AUTHORISATION GATE<br/>production Environment · required reviewer<br/>= PQ/QA approver — electronic signature"}}
-    RCENV -. "PQ assessor reviews the EXACT<br/>bytes during the gate pause" .-> GATE
+    A5 --> GATE{{"👤 AUTHORISATION GATE<br/>production Environment · required reviewer<br/>= PQ/QA approver — electronic signature"}}
+    RCENV -. "👤 PQ assessor reviews the EXACT<br/>bytes during the gate pause" .-> GATE
     GATE --> Bp
 
     subgraph JOBB["Job B — POST-gate · distribute"]
@@ -122,7 +126,14 @@ flowchart TB
     Bd -. "verify fails ⇒ backout" .-> RB["rollback:<br/>redeploy prior digest<br/>+ reverse migrations"]
     DEVENV[("dev / integration<br/>nightly · OUT-OF-BAND")] -. "never reaches RC / prod<br/>(capability separation)" .-> RCENV
     Br == "published Release for merge SHA + validation asset" ==> RELG["satisfies the hardened<br/>Released precondition<br/>⇒ card advances to Released"]
+    class GATE human
+    classDef human fill:#ffe8c2,stroke:#b8860b,stroke-width:2px,color:#7a5b00
 ```
+
+> **👤 = a human step** (amber). The release manager triggers the run, and
+> the PQ/QA approver reviews the release candidate and records the
+> authorisation at the gate. **Every other step is automated** — the human
+> decisions are the trigger and the single authorisation that releases Job B.
 
 The load-bearing features:
 
