@@ -218,8 +218,8 @@ is the single switchboard:
 ```yaml
 projects:
   - owner: CCTC-team
-    number: 31
-    name: "[TEST] Regulated Feature Lifecycle"
+    number: 30
+    name: "[TEMPLATE] Regulated Feature Lifecycle"
 
 checks:
   transition:                  evaluate

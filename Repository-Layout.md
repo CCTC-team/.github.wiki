@@ -30,7 +30,7 @@ private) that does not define its own equivalent. See
 | `.github/pull_request_template.md` | Default PR template carrying the clinical/compliance checklist. |
 | `.github/ISSUE_TEMPLATE/bug_report.yml` | Standard bug report form with severity, environment, application, PID-acknowledgement fields. |
 | `.github/ISSUE_TEMPLATE/feature_request.yml` | Lightweight feature request form (deferred during alpha/beta). |
-| `.github/ISSUE_TEMPLATE/regulated_feature.yml` | Regulated feature (V&V) form. Captures Risk ID, Requirement ID, URS link, Gherkin `.feature` links. Auto-applies `regulated` + `validation` labels. Body fields are parsed by gh-val and read by the GxP traceability gate. |
+| `.github/ISSUE_TEMPLATE/regulated_feature.yml` | Regulated feature (V&V) form. Captures Risk ID, Requirement ID, URS link, Gherkin `.feature` links. Auto-applies `regulated` + `validation` labels. Body fields are parsed and read by the GxP traceability gate. |
 | `.github/ISSUE_TEMPLATE/config.yml` | Disables blank issues; adds security advisory + support email contact links. |
 | `.github/project-enforcement.yml` | On/evaluate/active switchboard read by the project-enforcement poller + audit. Lists every monitored lifecycle board and the per-check / per-status mode. See [[Project-Board-Enforcement]]. |
 

@@ -53,6 +53,7 @@ Org secrets:
 | Property | Value |
 | --- | --- |
 | Used by | [`.github/workflows/sync-property-topics.yml`](https://github.com/CCTC-team/.github/blob/main/.github/workflows/sync-property-topics.yml) |
+| App ID | _record after provisioning_ |
 | Installation scope | All repositories in `CCTC-team` |
 | Webhook | Disabled |
 

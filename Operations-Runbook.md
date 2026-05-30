@@ -284,8 +284,8 @@ needs revisiting, not bypassing.
 ### Inspect the snapshot history
 
 ```bash
-# Latest snapshot for project 31 in this repo's _project-state branch
-gh api /repos/CCTC-team/.github/contents/CCTC-team-31.json?ref=_project-state \
+# Latest snapshot for project 30 in this repo's _project-state branch
+gh api /repos/CCTC-team/.github/contents/CCTC-team-30.json?ref=_project-state \
   --jq '.content' | base64 -d | jq '.items | length'
 
 # Or pull the branch locally

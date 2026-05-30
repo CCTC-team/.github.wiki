@@ -27,6 +27,10 @@ one or more pages for each.
 | Branch protection | Org-level rulesets keyed off `system_category` | [[Branch-Protection-Rulesets]] |
 | GitHub Apps | App tokens that drive the org-wide automation workflows | [[GitHub-Apps]] |
 
+An eighth subsystem — release governance ([[Release-Process]],
+[[Release-Build-Contract]]) — is in design and not yet wired into the
+repo; its pages describe the target state.
+
 ## If you are a…
 
 - **Developer pushing to a regulated repo** — read [[ALCOA-and-Signed-Commits]]
@@ -45,7 +49,8 @@ one or more pages for each.
   [[Compliance-Framework]], [[System-Category-Questionnaire]],
   [[Compliance-Schema]], [[GxP-Traceability-Gate]],
   [[Validation-Project-Template]], [[Project-Board-Enforcement]],
-  [[Release-Process]] *(target — being implemented)*,
+  [[Release-Process]] and [[Release-Build-Contract]]
+  *(targets — being implemented)*,
   [[Branch-Protection-Rulesets]] and [[ALCOA-and-Signed-Commits]] in
   that order.
 

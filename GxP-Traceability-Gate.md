@@ -3,7 +3,7 @@
 [`.github/workflows/gxp-traceability.yml`](https://github.com/CCTC-team/.github/blob/main/.github/workflows/gxp-traceability.yml)
 is a **reusable workflow** that enforces PR-level traceability on changes
 that touch a regulated repo's validated state. Together with the
-[validation project template](Validation-Project-Template) it is the
+[[Validation-Project-Template|validation project template]] it is the
 mechanism by which every code change to a validated artefact is tied
 back to a Risk ID and a Requirement ID — the per-change link that an
 ICH E6(R3) / GAMP 5 inspector expects.

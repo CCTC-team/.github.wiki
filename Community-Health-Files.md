@@ -79,8 +79,8 @@ Fields collected:
   Example: `REQ-024`.
 - **Brief description** — plain-English summary of the feature.
 - **User spec:** — URL to a `.spec` file on the default branch. The
-  exact label `User spec:` is parsed by the `gh-val` tool and the
-  traceability gate; do not rename.
+  exact label `User spec:` is parsed by the GxP traceability gate; do
+  not rename.
 - **Feature link:** — one URL per line, Gherkin `.feature` files
   proving the requirement. Same parsing contract — keep the label.
 - **PQ review checklist** — an end-user representative (not the code

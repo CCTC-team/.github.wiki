@@ -36,7 +36,7 @@ JSON: [`rulesets/cctc-critical-trial.json`](https://github.com/CCTC-team/.github
 - **Target branches:** `main`, `develop`, `release/*`
 - **Mode:** `evaluate` (log-only)
 - **Bypass actors:** none (`bypass_actors: []`)
-- **Org id:** `16892559`
+- **Ruleset id:** `16892559`
 
 Rules:
 
@@ -83,7 +83,7 @@ JSON: [`rulesets/cctc-regulated-non-critical.json`](https://github.com/CCTC-team
 - **Target branches:** `main`, `develop`
 - **Mode:** `evaluate` (log-only)
 - **Bypass actors:** `OrganizationAdmin` (`bypass_mode: always`)
-- **Org id:** `16889857`
+- **Ruleset id:** `16889857`
 
 Rules:
 
