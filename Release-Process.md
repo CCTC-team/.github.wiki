@@ -69,6 +69,10 @@ distinct is what makes the audit story clean.
   Feature Lifecycle board]]. Forward-only.
 - **Milestone** — the *release scope*. One milestone = one version =
   one defined requirement set. Issues are assigned to a milestone at triage.
+  Milestones use SemVer `vMAJOR.MINOR.PATCH`, one per release, and are closed
+  on publish. Release notes are generated from the milestone's closed
+  issues — **not** GitHub's default since-last-tag generator — so the notes
+  are scoped to a requirement set, not an arbitrary commit range.
 - **Release** — the *publication*. The durable, evidence-bearing record that
   this exact version was validated and released.
 
@@ -142,7 +146,7 @@ The load-bearing features:
   summary report, and deployment to the release-candidate environment with
   staging verification + functional tests — all happen before anything is
   authorised or shipped. If validation fails, or (in `active` mode) a
-  critical vulnerability is found, the release stops here.
+  critical or high vulnerability is found, the release stops here.
 - **The authorisation gate is the electronic signature.** Job B runs under
   a GitHub **Environment with required reviewers** (the PQ/QA approver
   group). The approval is recorded — who, UTC timestamp, "approved for
@@ -158,7 +162,9 @@ The load-bearing features:
   (capability separation, not a manual "remember to freeze" step).
 - **Build-once / promote-the-same-digest.** The artifact deployed to RC,
   attested, pushed to the registry, and deployed to production all carry the
-  same SHA-256 digest. The provenance attestation is over that digest.
+  same SHA-256 digest. The provenance attestation is over that digest. (The
+  only alternative that preserves this guarantee is fully reproducible
+  builds, which this design does not assume.)
 - **A defined backout.** A failed `verify:production` triggers `rollback` to
   the prior released digest with migrations reversed, before the run fails.
 - **Evaluate → active rollout.** In `evaluate` mode the pipeline cuts a
@@ -178,7 +184,7 @@ as attached assets and metadata:
 | **Traceability matrix** | Per requirement: issue → Risk ID → Requirement ID → `.feature` evidence → PQ/QA approver + signoff date | ICH E6(R3) traceability |
 | **Release authorisation record** | The approver identity + UTC timestamp + "approved for release" from the Environment approval | ICH E6(R3) e-signature; Contemporaneous |
 | **SBOM** | CycloneDX/SPDX inventory of the released artifact | Supply-chain transparency |
-| **Build provenance attestation** | SLSA, sigstore-backed, over the released digest; verifiable with `gh attestation verify` | Original; independently verifiable |
+| **Build provenance attestation** | SLSA, sigstore-backed, keyless/OIDC-bound (GitHub Attestations — chosen over self-managed cosign keys to avoid signing-key custody), over the released digest; verifiable with `gh attestation verify` | Original; independently verifiable |
 | **Checksums** | `SHA256SUMS` over every asset | Integrity / air-gapped verification |
 | **Signed, immutable tag** | `git tag -s vX.Y.Z`, protected against deletion/move by a tag ruleset | Attributable, Enduring |
 
