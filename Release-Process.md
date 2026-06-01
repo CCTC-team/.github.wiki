@@ -82,12 +82,12 @@ distinct is what makes the audit story clean.
 
 ```mermaid
 flowchart LR
-    T["Triage"] --> RL["Risk linked"] --> RD["Requirement defined"] --> DV["In development"] --> CR["Code review"] --> VV["V&V tests pass"] --> PQ["👤 PQ review<br/>(feature-level)"] --> QA["👤 QA approved<br/>(feature-level)"] --> REL["Released"]
+    T["Triage"] --> RL["Risk linked"] --> RD["Requirement defined"] --> DV["In development"] --> CR["Code review"] --> VV["V&V tests pass"] --> UA["👤 User acceptance<br/>(feature-level)"] --> QA["👤 QA approved<br/>(feature-level)"] --> REL["Released"]
     class QA,REL relhi
     classDef relhi fill:#dfe9ff,stroke:#3b6ea5,stroke-width:2px,color:#3b6ea5
 ```
 
-> **👤 = a human sign-off.** `PQ review` and `QA approved` require a named
+> **👤 = a human sign-off.** `User acceptance` and `QA approved` require a named
 > approver; the other transitions are routine workflow / automated
 > promotions.
 
@@ -96,13 +96,17 @@ flowchart LR
 Release for that issue's merge commit. (`Redundant` / `Archived` are
 side-exits reachable from any stage, omitted here for clarity.)
 
-> **Board `PQ review` / `QA approved` are per-issue, feature-level
-> sign-offs**, done during development. They are *not* the release
-> authorisation. The release-level Performance Qualification — the human
-> review of the assembled, built version on a qualified environment —
-> happens at the pipeline's authorisation gate (below). A feature can be
-> `QA approved` on the board long before its milestone is built and
-> qualified for release.
+> **Board `User acceptance` / `QA approved` are per-issue, feature-level
+> sign-offs**, done during development in a dev/test environment. They are
+> *not* the release authorisation. `User acceptance` is a feature-level
+> acceptance check (an end-user representative confirms the feature meets
+> the URS) — deliberately **not** called PQ, because a Performance
+> Qualification can only be performed once the release candidate is built
+> and deployed to a qualified environment. The release-level Performance
+> Qualification — the human review of the assembled, built version on a
+> qualified environment — happens at the pipeline's authorisation gate
+> (below). A feature can be `QA approved` on the board long before its
+> milestone is built and qualified for release.
 
 ## The release pipeline — build once, validate → authorise → distribute
 

@@ -211,7 +211,7 @@ Add the regulated repo so issues opened from
 [`regulated_feature.yml`](https://github.com/CCTC-team/.github/blob/main/.github/ISSUE_TEMPLATE/regulated_feature.yml)
 can be added to the board. Each card mirrors the Risk ID and
 Requirement ID from the issue body and carries the additional QA
-fields (Test Type, Critical-to-Quality, PQ Approver, PQ Signoff Date,
+fields (Test Type, Critical-to-Quality, Acceptance Approver, Acceptance Signoff Date,
 QA Approver, QA Signoff Date, Deviation Ref) listed in
 [[Validation-Project-Template]].
 

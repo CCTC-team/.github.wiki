@@ -369,7 +369,7 @@ first, then re-run.
 The audit is reporting an invariant that the per-event checks didn't
 catch. Inspect the card directly: the most common cases are (1) a
 prior-to-rollout `Released` card with missing approver fields, (2)
-two of {issue author, PQ Approver, QA Approver} being the same
+two of {issue author, Acceptance Approver, QA Approver} being the same
 person, or (3) a card archived and restored past `Triage`. The
 audit pinpoints the exact field; fix it on the board and the next
 sweep closes the issue.

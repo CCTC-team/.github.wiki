@@ -2,12 +2,12 @@
 
 The [[GxP-Traceability-Gate]] protects the **issue → PR → merge** path —
 no PR touching `validated_paths` merges without a Risk ID + Requirement
-ID on the closing issue. But the QA / PQ reviewer doesn't approve from
+ID on the closing issue. But the QA / acceptance reviewer doesn't approve from
 the PR; they approve from the **project board** (a copy of
 [[Validation-Project-Template]]). Until this subsystem landed, the
 board was a visualisation only — a card could be dragged from
 `Triage` straight to `QA approved` without going through code review,
-V&V, PQ, or QA.
+V&V, user acceptance, or QA.
 
 Project board enforcement is the layer that holds the board to its own
 rules. It runs alongside the existing gates, never replaces them:
@@ -35,7 +35,7 @@ is reusable and called from regulated repos via the
 [`project-card-promote-caller.yml`](https://github.com/CCTC-team/.github/blob/main/templates/compliance/project-card-promote-caller.yml)
 template. It moves cards *forward only* through the *automatic*
 states (`Code review` and `V&V tests pass`) when a PR is opened or
-its check_suite goes green. Human-attested states (`PQ review`,
+its check_suite goes green. Human-attested states (`User acceptance`,
 `QA approved`, `Released`) are never reached by automation.
 
 A third workflow
@@ -70,7 +70,7 @@ The lifecycle order is a forward-only chain:
 
 ```
 Triage → Risk linked → Requirement defined → In development →
-Code review → V&V tests pass → PQ review → QA approved → Released
+Code review → V&V tests pass → User acceptance → QA approved → Released
 ```
 
 Plus two side-exit statuses: `Redundant` and `Archived`.
@@ -106,8 +106,8 @@ so each can graduate from `evaluate` to `active` independently.
 | `In development` | Assignee present; `Iteration` set; `Test Type` set; if `Critical-to-Quality=Yes` then `Test Type ∈ {PQ, OQ+PQ, IQ+OQ+PQ}` |
 | `Code review` | At least one open linked PR on the source repo |
 | `V&V tests pass` | Linked PR's overall status-check rollup (`statusCheckRollup.state`) is `SUCCESS` on the latest head; `Feature link:` URL resolves (HEAD 200) to a `.feature` path on the source repo's default branch |
-| `PQ review` | Both `PQ review checklist:` boxes ticked in the issue body; `PQ Approver` set, is a valid GitHub user, ≠ issue author and ≠ any PR commit author |
-| `QA approved` | Both `QA review checklist:` boxes ticked; `QA Approver` set, is a valid GitHub user, and ≠ {issue author, PR commit authors, `PQ Approver`}; `QA Signoff Date` set, not in future, ≥ `PQ Signoff Date`; `Deviation Ref` non-empty if any linked-PR check-run ever ended in `FAILURE` / `TIMED_OUT` / `CANCELLED` / `ACTION_REQUIRED` / `STARTUP_FAILURE` and the check-run name's segments include one of the tracked tokens (see note below) |
+| `User acceptance` | Both `User acceptance checklist:` boxes ticked in the issue body; `Acceptance Approver` set, is a valid GitHub user, ≠ issue author and ≠ any PR commit author. (Feature-level acceptance in a dev/test environment — **not** the formal PQ, which is the release-gate sign-off on the built RC; see [[Release-Process]].) |
+| `QA approved` | Both `QA review checklist:` boxes ticked; `QA Approver` set, is a valid GitHub user, and ≠ {issue author, PR commit authors, `Acceptance Approver`}; `QA Signoff Date` set, not in future, ≥ `Acceptance Signoff Date`; `Deviation Ref` non-empty if any linked-PR check-run ever ended in `FAILURE` / `TIMED_OUT` / `CANCELLED` / `ACTION_REQUIRED` / `STARTUP_FAILURE` and the check-run name's segments include one of the tracked tokens (see note below) |
 | `Released` | Linked PR merged into the source repo's default branch; release tag/draft referencing the merge SHA exists |
 
 **How the Deviation Ref check-run match works.** The tracked tokens are
@@ -137,8 +137,8 @@ field edits:
 | Check | What it watches | Outcome |
 | --- | --- | --- |
 | `drift_id_mirror` | `Risk ID` / `Requirement ID` field change diverges from issue body | Comment naming both values; issue body is canonical |
-| `drift_date_sanity` | `PQ Signoff Date` / `QA Signoff Date` change | Reject future dates, dates before the issue was opened, PQ-after-QA |
-| `drift_approver_identity` | `PQ Approver` change on a card at or past `PQ review`, or `QA Approver` change on a card at or past `QA approved` | Audit-trail comment (never reverts — change may be a legitimate correction) |
+| `drift_date_sanity` | `Acceptance Signoff Date` / `QA Signoff Date` change | Reject future dates, dates before the issue was opened, Acceptance-after-QA |
+| `drift_approver_identity` | `Acceptance Approver` change on a card at or past `User acceptance`, or `QA Approver` change on a card at or past `QA approved` | Audit-trail comment (never reverts — change may be a legitimate correction) |
 | `drift_type_quality` | `Test Type` / `Critical-to-Quality` change leaves an inconsistent pair (e.g. `CtQ=Yes` + `Test Type=N/A`) | Comment |
 
 ### PR-driven forward promotion
@@ -176,12 +176,12 @@ system existed, polling-window gaps, history rewrites.
 For every card on every project listed in `project-enforcement.yml`:
 
 - At `QA approved` / `Released`: all of `Risk ID`, `Requirement ID`,
-  `Test Type`, `Critical-to-Quality`, `PQ Approver`, `PQ Signoff Date`,
+  `Test Type`, `Critical-to-Quality`, `Acceptance Approver`, `Acceptance Signoff Date`,
   `QA Approver`, `QA Signoff Date` must be set; three distinct
-  identities across {issue author, PQ Approver, QA Approver}.
+  identities across {issue author, Acceptance Approver, QA Approver}.
 - At `Released`: a linked merged PR exists.
-- At `PQ review` or later: every item in the issue body's
-  `PQ review checklist:` is ticked. Same for the
+- At `User acceptance` or later: every item in the issue body's
+  `User acceptance checklist:` is ticked. Same for the
   `QA review checklist:` at `QA approved` / `Released`.
 - At `In development`: cards with no `updated_at` change in 14 days
   emit a soft "stuck" warning.
@@ -234,7 +234,7 @@ preconditions:
   In development:      evaluate
   Code review:         evaluate
   V&V tests pass:      evaluate
-  PQ review:           evaluate
+  User acceptance:     evaluate
   QA approved:         evaluate
   Released:            evaluate
 
@@ -292,7 +292,7 @@ production before they block. The order of graduation matches the
 2. The lower-risk preconditions follow:
    `Risk linked`, `Requirement defined`, `In development`, `Code review`.
 3. The four human-attestation gates last:
-   `V&V tests pass`, `PQ review`, `QA approved`, `Released`.
+   `V&V tests pass`, `User acceptance`, `QA approved`, `Released`.
 4. Drift checks graduate independently, one at a time, after their
    evaluate output stops surfacing false positives.
 

@@ -83,12 +83,14 @@ Fields collected:
   not rename.
 - **Feature link:** — one URL per line, Gherkin `.feature` files
   proving the requirement. Same parsing contract — keep the label.
-- **PQ review checklist** — an end-user representative (not the code
+- **User acceptance checklist** — an end-user representative (not the code
   author, not the test author) confirms the feature meets the URS in
-  the operational environment.
+  a development/test environment. This is feature-level acceptance, not
+  the formal PQ (which is the release-gate sign-off on the built release
+  candidate; see [[Release-Process]]).
 - **QA review checklist** — QA (not the code author, not the test
-  author, not the PQ reviewer) confirms the URS → V&V → PQ evidence
-  chain is intact and any deviations are documented.
+  author, not the acceptance reviewer) confirms the URS → V&V →
+  user-acceptance evidence chain is intact and any deviations are documented.
 
 Labels auto-applied: `regulated`, `validation`. The `regulated` label
 is the marker the [[GxP-Traceability-Gate]] looks for on a closing
@@ -96,9 +98,9 @@ issue; opening the issue via this template ensures it is set.
 
 After creating the issue, add it to the repo's copy of the
 [[Validation-Project-Template]] and mirror **Risk ID**, **Requirement
-ID**, **Test Type**, **Critical-to-Quality**, **PQ Approver**, **PQ
-Signoff Date**, **QA Approver**, **QA Signoff Date**, **Deviation
-Ref** onto the card.
+ID**, **Test Type**, **Critical-to-Quality**, **Acceptance Approver**,
+**Acceptance Signoff Date**, **QA Approver**, **QA Signoff Date**,
+**Deviation Ref** onto the card.
 
 ### `config.yml`
 
