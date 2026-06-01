@@ -190,9 +190,11 @@ which versions it accepts. The migration ritual for a breaking change:
 4. Once every repo is migrated, drop the old version from
    `supported_schema_versions` to retire it.
 
-The validator currently accepts **versions `1` and `2`** (default
-`"1,2"`). `v2` adds the optional `validated_paths` / `exempt_paths`
-fields that drive the [[GxP-Traceability-Gate]]; `v1` files keep
+The validator currently accepts **versions `1`, `2` and `3`** (default
+`"1,2,3"`). `v2` adds the optional `validated_paths` / `exempt_paths`
+fields that drive the [[GxP-Traceability-Gate]]; `v3` adds the
+`ctq_factors` / `governing_documents` anchors required for
+`gcp-critical` (see [[Compliance-Schema]]). `v1`/`v2` files keep
 validating until each repo migrates.
 
 ## What this framework deliberately is not

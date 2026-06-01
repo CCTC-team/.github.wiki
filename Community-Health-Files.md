@@ -83,6 +83,7 @@ Fields collected:
   not rename.
 - **Feature link:** — one URL per line, Gherkin `.feature` files
   proving the requirement. Same parsing contract — keep the label.
+<<<<<<< Updated upstream
 - **User acceptance checklist** — an end-user representative (not the code
   author, not the test author) confirms the feature meets the URS in
   a development/test environment. This is feature-level acceptance, not
@@ -91,6 +92,16 @@ Fields collected:
 - **QA review checklist** — QA (not the code author, not the test
   author, not the acceptance reviewer) confirms the URS → V&V →
   user-acceptance evidence chain is intact and any deviations are documented.
+=======
+- **User acceptance checklist** — an end-user representative (not the
+  code author, not the test author) confirms the feature meets the URS
+  in a development/test environment. This is feature-level acceptance,
+  **not** the release-level Performance Qualification.
+- **QA review checklist** — QA (not the code author, not the test
+  author, not the acceptance reviewer) confirms the
+  URS → V&V → user-acceptance chain is intact and any deviations are
+  documented.
+>>>>>>> Stashed changes
 
 Labels auto-applied: `regulated`, `validation`. The `regulated` label
 is the marker the [[GxP-Traceability-Gate]] looks for on a closing

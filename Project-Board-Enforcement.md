@@ -2,8 +2,13 @@
 
 The [[GxP-Traceability-Gate]] protects the **issue → PR → merge** path —
 no PR touching `validated_paths` merges without a Risk ID + Requirement
+<<<<<<< Updated upstream
 ID on the closing issue. But the QA / acceptance reviewer doesn't approve from
 the PR; they approve from the **project board** (a copy of
+=======
+ID on the closing issue. But the QA / acceptance reviewer doesn't approve
+from the PR; they approve from the **project board** (a copy of
+>>>>>>> Stashed changes
 [[Validation-Project-Template]]). Until this subsystem landed, the
 board was a visualisation only — a card could be dragged from
 `Triage` straight to `QA approved` without going through code review,
@@ -102,11 +107,15 @@ so each can graduate from `evaluate` to `active` independently.
 | Entering | Requires |
 | --- | --- |
 | `Risk linked` | `Risk ID` card field non-empty *and* matches the issue body's `Risk ID:` line |
-| `Requirement defined` | `Requirement ID` card field non-empty *and* matches issue body; `Critical-to-Quality` chosen |
-| `In development` | Assignee present; `Iteration` set; `Test Type` set; if `Critical-to-Quality=Yes` then `Test Type ∈ {PQ, OQ+PQ, IQ+OQ+PQ}` |
+| `Requirement defined` | `Requirement ID` card field non-empty *and* matches issue body; `Critical-to-Quality` set to one of `Critical` / `Important` / `No` |
+| `In development` | Assignee present; `Iteration` set; `Test Type` set; if `Critical-to-Quality=Critical` (or legacy `Yes`) then `Test Type ∈ {PQ, OQ+PQ, IQ+OQ+PQ}`; if `Important` then `Test Type` must be set and ≠ `N/A` (PQ not required); if `No` there is no `Test Type` constraint |
 | `Code review` | At least one open linked PR on the source repo |
 | `V&V tests pass` | Linked PR's overall status-check rollup (`statusCheckRollup.state`) is `SUCCESS` on the latest head; `Feature link:` URL resolves (HEAD 200) to a `.feature` path on the source repo's default branch |
+<<<<<<< Updated upstream
 | `User acceptance` | Both `User acceptance checklist:` boxes ticked in the issue body; `Acceptance Approver` set, is a valid GitHub user, ≠ issue author and ≠ any PR commit author. (Feature-level acceptance in a dev/test environment — **not** the formal PQ, which is the release-gate sign-off on the built RC; see [[Release-Process]].) |
+=======
+| `User acceptance` | Both `User acceptance checklist:` boxes ticked in the issue body; `Acceptance Approver` set, is a valid GitHub user, ≠ issue author and ≠ any PR commit author |
+>>>>>>> Stashed changes
 | `QA approved` | Both `QA review checklist:` boxes ticked; `QA Approver` set, is a valid GitHub user, and ≠ {issue author, PR commit authors, `Acceptance Approver`}; `QA Signoff Date` set, not in future, ≥ `Acceptance Signoff Date`; `Deviation Ref` non-empty if any linked-PR check-run ever ended in `FAILURE` / `TIMED_OUT` / `CANCELLED` / `ACTION_REQUIRED` / `STARTUP_FAILURE` and the check-run name's segments include one of the tracked tokens (see note below) |
 | `Released` | Linked PR merged into the source repo's default branch; release tag/draft referencing the merge SHA exists |
 
@@ -137,9 +146,15 @@ field edits:
 | Check | What it watches | Outcome |
 | --- | --- | --- |
 | `drift_id_mirror` | `Risk ID` / `Requirement ID` field change diverges from issue body | Comment naming both values; issue body is canonical |
+<<<<<<< Updated upstream
 | `drift_date_sanity` | `Acceptance Signoff Date` / `QA Signoff Date` change | Reject future dates, dates before the issue was opened, Acceptance-after-QA |
 | `drift_approver_identity` | `Acceptance Approver` change on a card at or past `User acceptance`, or `QA Approver` change on a card at or past `QA approved` | Audit-trail comment (never reverts — change may be a legitimate correction) |
 | `drift_type_quality` | `Test Type` / `Critical-to-Quality` change leaves an inconsistent pair (e.g. `CtQ=Yes` + `Test Type=N/A`) | Comment |
+=======
+| `drift_date_sanity` | `Acceptance Signoff Date` / `QA Signoff Date` change | Reject future dates, dates before the issue was opened, acceptance-after-QA |
+| `drift_approver_identity` | `Acceptance Approver` change on a card at or past `User acceptance`, or `QA Approver` change on a card at or past `QA approved` | Audit-trail comment (never reverts — change may be a legitimate correction) |
+| `drift_type_quality` | `Test Type` / `Critical-to-Quality` change leaves an inconsistent pair (e.g. `CtQ=Critical` + `Test Type=N/A`, or `CtQ=Important` + `Test Type=N/A`) | Comment |
+>>>>>>> Stashed changes
 
 ### PR-driven forward promotion
 
@@ -176,9 +191,16 @@ system existed, polling-window gaps, history rewrites.
 For every card on every project listed in `project-enforcement.yml`:
 
 - At `QA approved` / `Released`: all of `Risk ID`, `Requirement ID`,
+<<<<<<< Updated upstream
   `Test Type`, `Critical-to-Quality`, `Acceptance Approver`, `Acceptance Signoff Date`,
   `QA Approver`, `QA Signoff Date` must be set; three distinct
   identities across {issue author, Acceptance Approver, QA Approver}.
+=======
+  `Test Type`, `Critical-to-Quality`, `Acceptance Approver`,
+  `Acceptance Signoff Date`, `QA Approver`, `QA Signoff Date` must be
+  set; three distinct identities across {issue author, Acceptance
+  Approver, QA Approver}.
+>>>>>>> Stashed changes
 - At `Released`: a linked merged PR exists.
 - At `User acceptance` or later: every item in the issue body's
   `User acceptance checklist:` is ticked. Same for the
@@ -218,8 +240,8 @@ is the single switchboard:
 ```yaml
 projects:
   - owner: CCTC-team
-    number: 30
-    name: "[TEMPLATE] Regulated Feature Lifecycle"
+    number: 31
+    name: "[TEST] Regulated Feature Lifecycle"
 
 checks:
   transition:                  evaluate

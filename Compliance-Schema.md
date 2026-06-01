@@ -31,6 +31,12 @@ the `allOf` conditional in the schema):
 - `account_model`
 - `pid_boundary`
 
+**Additionally required for `regulatory_tier == gcp-critical` *and*
+`schema_version >= 3`** (a second `allOf` conditional):
+
+- `ctq_factors`
+- `governing_documents`
+
 **Additionally required for `regulatory_tier == gcp-supporting`:**
 
 - `retention_years`
@@ -45,8 +51,8 @@ validation.
 
 The schema version this YAML targets. The validator workflow declares
 which versions it accepts via the `supported_schema_versions` input —
-currently `"1,2"` (both accepted; new files should use `2`). See the
-schema-evolution ritual in [[Compliance-Framework]].
+currently `"1,2,3"` (all three accepted; new files should use `3`). See
+the schema-evolution ritual in [[Compliance-Framework]].
 
 Per-version notes:
 
@@ -54,6 +60,7 @@ Per-version notes:
 | --- | --- |
 | `1` | Original metadata schema. |
 | `2` | Adds optional `validated_paths` / `exempt_paths` — the per-repo path-scope declaration the [[GxP-Traceability-Gate]] reads. v1 files keep validating; they just can't declare a path scope (the gate falls back to strict mode). |
+| `3` | Adds `ctq_factors` + `governing_documents`. Both are **required for `gcp-critical`** from v3 (via an `allOf` conditional keyed on `schema_version ≥ 3`); optional for every other tier. They anchor the repo to its CCTU/FRM129 CtQ entries and the governing QMS documents so an inspector can trace CtQ factor → risk → requirement → V&V. v1/v2 files keep validating; a v3 `gcp-critical` file that omits either field fails. |
 
 ### `regulatory_tier` (enum)
 
@@ -230,6 +237,41 @@ Use sparingly. Every entry weakens the gate; an inspector reading
 your `.compliance.yml` should be able to see why each one is there.
 Record the rationale in the repo's QMS for any non-obvious exemption.
 
+### `ctq_factors` (array, minItems 1, schema v3, required for gcp-critical)
+
+The Critical-to-Quality factors (CCTU/FRM129) this system supports or
+safeguards. ICH E6(R3) Principle 6 treats fit-for-purpose validation of
+a computerised system handling clinical data/endpoints as a CtQ factor;
+this field anchors the system to its FRM129 entry so an inspector can
+trace **CtQ factor → risk → requirement → V&V**. Each item is an object:
+
+- **`frm129_ref`** (string, required) — the CtQ factor identifier on
+  CCTU/FRM129 (trial-specific form ID + row, e.g. `FRM129-XYZ-001#3`).
+- **`tier`** (enum, required) — `critical` (compromise breaks
+  participant safety / result reliability) or `important` (significant
+  but not critical). `'neither'` factors are simply not listed, so there
+  is no `no`/`neither` value here — this is the schema-side mirror of
+  two of the board's three `Critical-to-Quality` options.
+- **`notes`** (string, optional) — rationale or scoping detail.
+
+Required for `gcp-critical` from `schema_version 3`; optional otherwise.
+
+### `governing_documents` (array, minItems 1, schema v3, required for gcp-critical)
+
+The QMS documents (SOPs, guidance, forms, templates) that govern this
+system's validation and risk management — the pointer layer between
+repo controls and the CTU QMS. The granular regulation register stays
+in the QMS; this field just names the documents an inspector should
+pull. Each item is an object:
+
+- **`ref`** (string, required) — QMS document number, e.g.
+  `CCTU/SOP040`, `CCTU/GD073`, `CCTU/FRM129`.
+- **`title`** (string, optional) — human-readable document title.
+- **`role`** (enum, required) — one of `risk-assessment`,
+  `ctq-identification`, `csv`, `monitoring`, `change-control`, `other`.
+
+Required for `gcp-critical` from `schema_version 3`; optional otherwise.
+
 ## Worked example
 
 The stub in [`templates/compliance/.compliance.yml.example`](https://github.com/CCTC-team/.github/blob/main/templates/compliance/.compliance.yml.example)
@@ -241,10 +283,15 @@ file is inspector-defensible — the stub just gets the structure right.
 
 Key choices in the example, worth mirroring:
 
+- `schema_version: 3` — the current version, so the `ctq_factors` and
+  `governing_documents` blocks below are present and required.
 - All six `regulatory_pillars` listed, with `out-of-scope` ones
   carrying a notes line.
 - `gamp_category: 5` — most CCTC repos are custom code.
 - `retention_years: 25` — UK CT Regs minimum.
+- A `ctq_factors` entry pointing at a `FRM129` row with a `tier`, and
+  `governing_documents` naming the risk-assessment SOP, the CtQ form,
+  and the CSV SOP — the v3 anchors into the QMS.
 - `requirements.change_control: formal` — gcp-critical systems
   don't get to use lightweight change control.
 - `review_cadence_months: 6` — twice a year, tighter than the

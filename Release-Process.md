@@ -87,8 +87,13 @@ flowchart LR
     classDef relhi fill:#dfe9ff,stroke:#3b6ea5,stroke-width:2px,color:#3b6ea5
 ```
 
+<<<<<<< Updated upstream
 > **👤 = a human sign-off.** `User acceptance` and `QA approved` require a named
 > approver; the other transitions are routine workflow / automated
+=======
+> **👤 = a human sign-off.** `User acceptance` and `QA approved` require a
+> named approver; the other transitions are routine workflow / automated
+>>>>>>> Stashed changes
 > promotions.
 
 `QA approved` issues that share a milestone feed the release pipeline;
@@ -97,6 +102,7 @@ Release for that issue's merge commit. (`Redundant` / `Archived` are
 side-exits reachable from any stage, omitted here for clarity.)
 
 > **Board `User acceptance` / `QA approved` are per-issue, feature-level
+<<<<<<< Updated upstream
 > sign-offs**, done during development in a dev/test environment. They are
 > *not* the release authorisation. `User acceptance` is a feature-level
 > acceptance check (an end-user representative confirms the feature meets
@@ -107,6 +113,14 @@ side-exits reachable from any stage, omitted here for clarity.)
 > qualified environment — happens at the pipeline's authorisation gate
 > (below). A feature can be `QA approved` on the board long before its
 > milestone is built and qualified for release.
+=======
+> sign-offs**, done during development. They are *not* the release
+> authorisation. The release-level Performance Qualification — the human
+> review of the assembled, built version on a qualified environment —
+> happens at the pipeline's authorisation gate (below). A feature can be
+> `QA approved` on the board long before its milestone is built and
+> qualified for release.
+>>>>>>> Stashed changes
 
 ## The release pipeline — build once, validate → authorise → distribute
 

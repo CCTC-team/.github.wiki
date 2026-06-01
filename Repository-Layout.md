@@ -30,7 +30,7 @@ private) that does not define its own equivalent. See
 | `.github/pull_request_template.md` | Default PR template carrying the clinical/compliance checklist. |
 | `.github/ISSUE_TEMPLATE/bug_report.yml` | Standard bug report form with severity, environment, application, PID-acknowledgement fields. |
 | `.github/ISSUE_TEMPLATE/feature_request.yml` | Lightweight feature request form (deferred during alpha/beta). |
-| `.github/ISSUE_TEMPLATE/regulated_feature.yml` | Regulated feature (V&V) form. Captures Risk ID, Requirement ID, URS link, Gherkin `.feature` links. Auto-applies `regulated` + `validation` labels. Body fields are parsed and read by the GxP traceability gate. |
+| `.github/ISSUE_TEMPLATE/regulated_feature.yml` | Regulated feature (V&V) form. Captures Risk ID, Requirement ID, `User spec:` (a `.spec` URS file) and `Feature link:` (Gherkin `.feature` files). Auto-applies `regulated` + `validation` labels. Body fields are parsed and read by the GxP traceability gate. |
 | `.github/ISSUE_TEMPLATE/config.yml` | Disables blank issues; adds security advisory + support email contact links. |
 | `.github/project-enforcement.yml` | On/evaluate/active switchboard read by the project-enforcement poller + audit. Lists every monitored lifecycle board and the per-check / per-status mode. See [[Project-Board-Enforcement]]. |
 
@@ -57,6 +57,7 @@ All eight workflows run on `ubuntu-latest` GitHub-hosted runners.
 | `scripts/sync-property-topics.sh` | Reads the `regulatory_tier` org property and reconciles each repo's topic list so the current value appears as a topic pill on the repo home page. See [[Regulatory-Tier-Property]]. |
 | `scripts/compliance-drift.sh` | Iterates regulated repos via the `regulatory_tier` custom property; restores missing scaffolding and opens (or refreshes) a single drift PR per repo. See [[Compliance-Drift-Workflow]]. |
 | `scripts/project_enforcement/` | Python package consumed by the three project-enforcement workflows: snapshot/diff, field resolver, state machine, side-effects (`actions.py`), evidence fetcher, body parser, checkbox parser, transition + drift checks, eight per-status preconditions, the nightly audit, and the PR-promoter decision logic. 200+ unit tests. See [[Project-Board-Enforcement]]. |
+| `scripts/ops/rename-pq-review-to-user-acceptance.sh` | One-time, dry-run-by-default, idempotent board-migration script. Renames the lifecycle board's `PQ review` status option to `User acceptance` and the `PQ Approver` / `PQ Signoff Date` fields to `Acceptance Approver` / `Acceptance Signoff Date`, in place (preserving option IDs). Run at cutover, only once the matching code change has merged to `main`. |
 
 ## `rulesets/`
 
@@ -94,6 +95,7 @@ that does). Edit them here to change the rules for the whole org.
 | Path | Purpose |
 | --- | --- |
 | `docs/alcoa-sdlc-rationale.md` | Inspector-facing rationale for why signed commits are enforced across all regulated repos. Mirrored on the wiki at [[ALCOA-and-Signed-Commits]]. |
+| `docs/risk-proportionality-rationale.md` | Companion to `alcoa-sdlc-rationale.md`: inspector-facing rationale (ICH E6(R3) Principle 7) for why a uniform `gcp-critical` ruleset + traceability-gate floor is the *proportionate minimum*, with per-feature proportionality living above it. Referenced from the README branch-protection strategy. |
 | `docs/commit-signing-setup.md` | Developer-facing SSH/GPG signing setup, including the self-hosted runner cases. |
 | `docs/compliance-drift-app-setup.md` | Step-by-step provisioning runbook for the `CCTC Compliance Drift` GitHub App. |
 | `docs/project-enforcement-app-setup.md` | Provisioning runbook for the token the three project-enforcement workflows share. Presents two options (expand the Compliance Drift App vs. stand up a separate `CCTC Project Enforcement` App) side-by-side; the user picks one before secrets are created. See [[Project-Board-Enforcement]] and [[GitHub-Apps]]. |

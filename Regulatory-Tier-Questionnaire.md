@@ -35,7 +35,9 @@ reasoning. Together they are the audit trail of the categorisation.
 Run the questionnaire **at the inception of any new software
 artefact** that might enter the regulated estate, *before* the org
 custom property is set. Re-run it whenever any of the following
-triggers fires:
+triggers fires.
+
+**Software-classification triggers** — the system's own profile changes:
 
 - The trial picks up FDA, EMA, or EU-site exposure.
 - An off-the-shelf system gains custom code (Cat 4 → 5).
@@ -46,6 +48,27 @@ triggers fires:
   (`infra-security` becomes mandatory).
 - The calendar review hits — see `review_cadence_months` in
   `.compliance.yml`.
+
+**Trial-level RBQM triggers** — the trial's risk picture changes around
+a system whose `regulatory_tier` may be unchanged. These come from the
+trial's risk-based quality management lifecycle (ICH E6(R3) Principle 7),
+not from the software itself, but they can still alter what the system
+must safeguard:
+
+- A **substantial modification** to the trial protocol that changes the
+  system's Critical-to-Quality / risk posture.
+- A **safety review** outcome (IDMC/TSC) or new safety signal affecting
+  data the system handles.
+- A **serious breach** or serious GCP non-compliance involving the
+  system.
+- **Audit or inspection findings** touching the system or its validation.
+- A change to the trial's **monitoring plan, KRIs or QTLs** that relies
+  on the system's outputs.
+
+A trial-level RBQM trigger may require updating `ctq_factors` and/or
+`governing_documents` in `.compliance.yml` — re-confirming the CtQ
+tiering and QMS citations — even when the regulatory category itself is
+unchanged. See [[Compliance-Schema]].
 
 The completed proforma is committed to the regulated repo (typically
 at `docs/compliance/regulatory-tier-assessment.md`) and its git
