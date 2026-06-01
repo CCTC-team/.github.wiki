@@ -56,7 +56,7 @@ built and released the same way" story.
 
 **Scope:** `all` targets are expected of every software repo. `regulated`
 targets (`validation-docs`, `sbom`) are *additionally* mandatory for
-`system_category != none` repos. `migrate` is **conditionally** mandatory —
+`regulatory_tier != none` repos. `migrate` is **conditionally** mandatory —
 required only for stateful repos (those with a datastore), declared by a
 manifest flag.
 
@@ -141,7 +141,7 @@ Each repo declares `.github/release-targets.yml`:
 - informational `build_tool`.
 
 A checker validates the manifest against the contract for the repo's
-`system_category`: a regulated repo missing `validation-docs`/`sbom`/`tag`/
+`regulatory_tier`: a regulated repo missing `validation-docs`/`sbom`/`tag`/
 `lint`/`rollback`, a stateful repo missing `migrate`, an unknown target
 name, a missing `version_pin_env`, or a distribution target marked
 `owner: build` (self-distribution) is flagged — on every PR via

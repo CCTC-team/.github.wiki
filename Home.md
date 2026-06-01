@@ -24,7 +24,7 @@ one or more pages for each.
 | Label sync | Pushes a canonical label set to every org repo nightly | [[Labels]] |
 | Compliance framework | Regulatory metadata + reusable PR validator + per-PR traceability gate + nightly drift correction for UK CTU repos | [[Compliance-Framework]] |
 | Project board enforcement | 5-minute poller + nightly audit that hold the regulated lifecycle board to its own rules (state machine, preconditions, drift) | [[Project-Board-Enforcement]] |
-| Branch protection | Org-level rulesets keyed off `system_category` | [[Branch-Protection-Rulesets]] |
+| Branch protection | Org-level rulesets keyed off `regulatory_tier` | [[Branch-Protection-Rulesets]] |
 | GitHub Apps | App tokens that drive the org-wide automation workflows | [[GitHub-Apps]] |
 
 An eighth subsystem — release governance ([[Release-Process]],
@@ -37,16 +37,16 @@ repo; its pages describe the target state.
   for the why and follow [`docs/commit-signing-setup.md`](https://github.com/CCTC-team/.github/blob/main/docs/commit-signing-setup.md)
   to get set up.
 - **Owner of a repo about to be tagged regulated** — read
-  [[System-Category-Questionnaire]] first (you need a signed
+  [[Regulatory-Tier-Questionnaire]] first (you need a signed
   proforma before the org property is set), then
   [[Onboarding-a-Regulated-Repo]].
 - **Tech lead inception'ing new software** — run the
-  [[System-Category-Questionnaire]] *before* anything else; the
+  [[Regulatory-Tier-Questionnaire]] *before* anything else; the
   outcome determines which gates the repo needs.
 - **Org admin maintaining this repo** — start with
   [[Operations-Runbook]] and [[Repository-Layout]].
 - **Inspector / QA lead reading for assurance** — read
-  [[Compliance-Framework]], [[System-Category-Questionnaire]],
+  [[Compliance-Framework]], [[Regulatory-Tier-Questionnaire]],
   [[Compliance-Schema]], [[GxP-Traceability-Gate]],
   [[Validation-Project-Template]], [[Project-Board-Enforcement]],
   [[Release-Process]] and [[Release-Build-Contract]]

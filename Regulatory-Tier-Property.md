@@ -1,6 +1,6 @@
-# `system_category` org custom property
+# `regulatory_tier` org custom property
 
-`system_category` is a **GitHub org-level custom property**. It is the
+`regulatory_tier` is a **GitHub org-level custom property**. It is the
 source of truth for whether a repo is regulated and what inspection
 bucket it sits in. The compliance-drift workflow and both org-level
 rulesets all key off this property — no other classification mechanism
@@ -10,7 +10,7 @@ participates.
 
 | Mechanism | Problem |
 | --- | --- |
-| **Topic** (e.g. `topic: critical-trial`) | Anyone with push access can add or remove topics. Drift-prone. |
+| **Topic** (e.g. `topic: gcp-critical`) | Anyone with push access can add or remove topics. Drift-prone. |
 | **File in the repo** (e.g. `.compliance.yml` only) | Same: anyone with push can change or delete it. The file is part of the audit evidence, not the gate. |
 | **Custom property** | Schema-defined, only org admins can change values. Visible in the org-level UI. Queryable by API. |
 
@@ -22,9 +22,9 @@ compare the property against the branch being pushed to.
 
 | Value | Meaning |
 | --- | --- |
-| `critical-trial` | Captures, transforms, or validates trial data |
-| `trial-governance` | Trial metadata, no patient data |
-| `personal-data` | Personal data, no trial nexus |
+| `gcp-critical` | Captures, transforms, or validates trial data |
+| `gcp-supporting` | Trial metadata, no patient data |
+| `data-protection` | Personal data, no trial nexus |
 | `none` | Pure infrastructure (default, no `.compliance.yml` expected) |
 
 `none` is the schema default — any repo that hasn't been explicitly
@@ -41,12 +41,12 @@ gh api -X PATCH /orgs/CCTC-team/properties/schema --input - <<'JSON'
 {
   "properties": [
     {
-      "property_name": "system_category",
+      "property_name": "regulatory_tier",
       "value_type": "single_select",
       "required": false,
       "default_value": "none",
       "description": "Inspection bucket and validation rigour for this repo. Specific regulations live in .compliance.yml.",
-      "allowed_values": ["none", "critical-trial", "trial-governance", "personal-data"]
+      "allowed_values": ["none", "gcp-critical", "gcp-supporting", "data-protection"]
     }
   ]
 }
@@ -57,7 +57,7 @@ Verify the schema is in place:
 
 ```bash
 gh api /orgs/CCTC-team/properties/schema \
-  --jq '.[] | select(.property_name == "system_category")'
+  --jq '.[] | select(.property_name == "regulatory_tier")'
 ```
 
 This step is already done for CCTC-team — re-run it only if you are
@@ -69,10 +69,10 @@ mirroring the setup into another org (or restoring it after deletion).
 > signed off.** The org property is the *consequence* of the
 > categorisation decision, not the decision itself. The technical
 > lead drafts and the QA lead signs the proforma at
-> `docs/compliance/system-category-assessment.md`
-> (template at [`templates/compliance/system-category-assessment.md`](https://github.com/CCTC-team/.github/blob/main/templates/compliance/system-category-assessment.md))
+> `docs/compliance/regulatory-tier-assessment.md`
+> (template at [`templates/compliance/regulatory-tier-assessment.md`](https://github.com/CCTC-team/.github/blob/main/templates/compliance/regulatory-tier-assessment.md))
 > before any `gh api PATCH` against `/properties/values`. See
-> [[System-Category-Questionnaire]].
+> [[Regulatory-Tier-Questionnaire]].
 
 Single repo:
 
@@ -81,7 +81,7 @@ gh api -X PATCH /orgs/CCTC-team/properties/values --input - <<'JSON'
 {
   "repository_names": ["some-regulated-repo"],
   "properties": [
-    { "property_name": "system_category", "value": "critical-trial" }
+    { "property_name": "regulatory_tier", "value": "gcp-critical" }
   ]
 }
 JSON
@@ -94,7 +94,7 @@ gh api -X PATCH /orgs/CCTC-team/properties/values --input - <<'JSON'
 {
   "repository_names": ["repo-a", "repo-b", "repo-c"],
   "properties": [
-    { "property_name": "system_category", "value": "critical-trial" }
+    { "property_name": "regulatory_tier", "value": "gcp-critical" }
   ]
 }
 JSON
@@ -109,13 +109,13 @@ you don't have to commit the files by hand. See
 
 Custom properties don't render on the repo home page; topics do. The
 [`sync-property-topics.yml`](https://github.com/CCTC-team/.github/blob/main/.github/workflows/sync-property-topics.yml)
-workflow mirrors `system_category` onto each repo as a topic pill so
+workflow mirrors `regulatory_tier` onto each repo as a topic pill so
 the bucket is visible at a glance from the repo page itself.
 
 Behaviour per repo:
 
 - Property is `none` or unset → the workflow removes any managed
-  topic (`critical-trial`, `trial-governance`, `personal-data`)
+  topic (`gcp-critical`, `gcp-supporting`, `data-protection`)
   left over from a previous value, and adds nothing.
 - Property is set to any other value → the matching topic is added
   to the repo's topic list and any other managed topic is removed.
@@ -171,7 +171,7 @@ gh api --paginate /orgs/CCTC-team/properties/values \
       .[]
       | select(
           any(.properties[]?;
-              .property_name == "system_category"
+              .property_name == "regulatory_tier"
               and .value != null
               and .value != "none")
         )

@@ -2,7 +2,7 @@
 
 > **Status: target design, being implemented.** This page describes the
 > **end-state** release process CCTC is adopting for regulated software —
-> the standard every `system_category != none` repo will be held to. It is
+> the standard every `regulatory_tier != none` repo will be held to. It is
 > the goal an in-progress implementation works toward. Until a given repo's
 > release workflow is live and flipped to `active`, that repo's releases
 > follow its existing/interim process. Unlike the rest of this wiki (where,
@@ -11,7 +11,7 @@
 > line with** — it is reviewed and refined here first, then implemented.
 
 CCTC already has the *development* half of a defensible regulated SDLC:
-the [[System-Category-Property|System-Category-Property]] that classifies
+the [[Regulatory-Tier-Property|Regulatory-Tier-Property]] that classifies
 each repo, signed commits and branch-protection
 [[Branch-Protection-Rulesets|rulesets]], the
 [[GxP-Traceability-Gate|per-change traceability gate]], and the
@@ -45,15 +45,15 @@ outcomes to hold the design to:
 
 ## Who this applies to
 
-**Mandatory for every repo whose `system_category` org property is set to
-anything other than `none`** (`critical-trial`, `trial-governance`,
-`personal-data`). A repo with `system_category` **missing or `none`** is out
+**Mandatory for every repo whose `regulatory_tier` org property is set to
+anything other than `none`** (`gcp-critical`, `gcp-supporting`,
+`data-protection`). A repo with `regulatory_tier` **missing or `none`** is out
 of scope — it may adopt the same workflow as good practice, but the
 regulated obligations below are not enforced on it.
 
 The process is delivered the same opt-in way as the rest of the
 [[Compliance-Framework|compliance framework]]: a reusable workflow + thin
-caller + compliance-drift delivery, gated by `system_category`. Two release
+caller + compliance-drift delivery, gated by `regulatory_tier`. Two release
 obligations are **regulated-only** (a validation summary report and an
 SBOM); the remaining build/test/deploy/verify/sign steps are general best
 practice expected of all software repos. See [[Release-Build-Contract]] for
@@ -209,7 +209,7 @@ the working store, **not** the archive of record.
   tags immutable.
 - **[[ALCOA-and-Signed-Commits]]** — the signed release tag carries the same
   cryptographic attribution the commit rulesets already require.
-- **[[Compliance-Framework]]** — delivery, `system_category` gating, and the
+- **[[Compliance-Framework]]** — delivery, `regulatory_tier` gating, and the
   evaluate→active rollout are identical to the existing compliance machinery.
 
 ## What this is not

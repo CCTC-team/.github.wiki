@@ -2,13 +2,13 @@
 
 Branch protection at CCTC is enforced via **org-level Rulesets**, not
 per-repo branch protection rules. Strictness is driven by
-`system_category` (see [[System-Category-Property]]) so that the
+`regulatory_tier` (see [[Regulatory-Tier-Property]]) so that the
 regulatory bucket — not a parallel ad-hoc classification — decides what
 applies.
 
 There are **three** rulesets in total: a baseline (live in `active`
 across all repos) and two category-specific ones keyed off
-`system_category`. The two category rulesets are checked in under
+`regulatory_tier`. The two category rulesets are checked in under
 `rulesets/` and currently run in `enforcement: evaluate` (log-only);
 see "Flipping a ruleset from evaluate to active" below.
 
@@ -28,11 +28,11 @@ GitHub UI (`Organization → Settings → Rules`); the two category
 rulesets live as JSON under `rulesets/` because they're the ones
 that change more often.
 
-## Ruleset A — `cctc-critical-trial`
+## Ruleset A — `cctc-gcp-critical`
 
-JSON: [`rulesets/cctc-critical-trial.json`](https://github.com/CCTC-team/.github/blob/main/rulesets/cctc-critical-trial.json)
+JSON: [`rulesets/cctc-gcp-critical.json`](https://github.com/CCTC-team/.github/blob/main/rulesets/cctc-gcp-critical.json)
 
-- **Scope:** repos with `system_category == critical-trial`
+- **Scope:** repos with `regulatory_tier == gcp-critical`
 - **Target branches:** `main`, `develop`, `release/*`
 - **Mode:** `evaluate` (log-only)
 - **Bypass actors:** none (`bypass_actors: []`)
@@ -67,7 +67,7 @@ Both of the following must be true before flipping to `active`:
 1. A **clean Insights window** on `Organization → Settings → Rules →
    Insights` — no violations are being logged in evaluate mode.
 2. **CODEOWNERS** (or an equivalent reviewer assignment) is set up
-   for each `critical-trial` repo such that any PR routes to at least
+   for each `gcp-critical` repo such that any PR routes to at least
    one reviewer who is not the PR author. ICH E6(R3) Principle 10 +
    §3.10 (reinforced by MHRA GxP-DI segregation of duties) cannot be
    satisfied by a single person, and zero bypass actors means a PR
@@ -79,7 +79,7 @@ Both of the following must be true before flipping to `active`:
 
 JSON: [`rulesets/cctc-regulated-non-critical.json`](https://github.com/CCTC-team/.github/blob/main/rulesets/cctc-regulated-non-critical.json)
 
-- **Scope:** repos with `system_category in [trial-governance, personal-data]`
+- **Scope:** repos with `regulatory_tier in [gcp-supporting, data-protection]`
 - **Target branches:** `main`, `develop`
 - **Mode:** `evaluate` (log-only)
 - **Bypass actors:** `OrganizationAdmin` (`bypass_mode: always`)
@@ -89,7 +89,7 @@ Rules:
 
 | Rule | Setting | Regulatory driver |
 | --- | --- | --- |
-| Require PR | `required_approving_review_count: 1` | System validation (`trial-governance`); UK-GDPR Art 5(1)(f) integrity (`personal-data`) |
+| Require PR | `required_approving_review_count: 1` | System validation (`gcp-supporting`); UK-GDPR Art 5(1)(f) integrity (`data-protection`) |
 | Dismiss stale reviews on push | `dismiss_stale_reviews_on_push: true` | Cheap uplift over a bare PR-required rule, no regulatory downside |
 | Signed commits | `required_signatures` | UK-GDPR Art 5(1)(f) integrity; ALCOA+ attributability applies across all regulated categories — see [[ALCOA-and-Signed-Commits]] |
 
@@ -121,7 +121,7 @@ record should accompany each one.
 A **clean Insights window** on `Organization → Settings → Rules →
 Insights` — no violations being logged in evaluate mode.
 
-## Ruleset for `system_category == none`
+## Ruleset for `regulatory_tier == none`
 
 There is no category-specific ruleset for `none`. Baseline only:
 force-push and deletion blocked on `main`/`develop`, direct push to
@@ -144,14 +144,14 @@ gh api -X POST /orgs/CCTC-team/rulesets \
   --input rulesets/cctc-regulated-non-critical.json
 
 gh api -X POST /orgs/CCTC-team/rulesets \
-  --input rulesets/cctc-critical-trial.json
+  --input rulesets/cctc-gcp-critical.json
 ```
 
 ### Verifying a ruleset is live
 
 ```bash
 gh api /orgs/CCTC-team/rulesets \
-  --jq '.[] | select(.name == "cctc-critical-trial")'
+  --jq '.[] | select(.name == "cctc-gcp-critical")'
 ```
 
 ### Updating a ruleset

@@ -117,10 +117,10 @@ would require three additions it does **not** have today:
 
 - [ ] Are `ui`/`api`/`dto` released together often enough to justify a
   monorepo, or is independent cadence a hard requirement?
-- [ ] What is `dto`'s own `system_category`? A shared library that encodes
-  trial-data structures is plausibly `critical-trial`/`trial-governance` in
+- [ ] What is `dto`'s own `regulatory_tier`? A shared library that encodes
+  trial-data structures is plausibly `gcp-critical`/`gcp-supporting` in
   its own right — see the "shared library" worked example in
-  [[System-Category-Questionnaire]].
+  [[Regulatory-Tier-Questionnaire]].
 - [ ] Where does the orchestrating release + the system-level e-signature
   live — a dedicated release repo, or the top-level deployable repo?
 - [ ] How much re-validation does a shared-`dto` change trigger in
@@ -135,6 +135,6 @@ would require three additions it does **not** have today:
 - [[Release-Process]] — the single-repo target this question extends
 - [[Release-Build-Contract]] — the build-target contract that would gain the
   system-composition manifest + repo-role notion
-- [[System-Category-Questionnaire]] — classifying a shared library
+- [[Regulatory-Tier-Questionnaire]] — classifying a shared library
 - [[Project-Board-Enforcement]] — cross-repo traceability would build on the
   lifecycle board

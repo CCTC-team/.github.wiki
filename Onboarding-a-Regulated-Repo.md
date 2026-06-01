@@ -15,7 +15,7 @@ mechanical consequence of that decision, not the decision itself.
 
 ## The eight things a regulated repo needs
 
-1. `docs/compliance/system-category-assessment.md` — completed
+1. `docs/compliance/regulatory-tier-assessment.md` — completed
    proforma; QA-signed. **This is the entry ticket. Without it the
    org property has no audit-trailed justification.**
 2. `.github/compliance.schema.json` — canonical schema copy
@@ -57,19 +57,19 @@ Beyond those, the repo needs two **out-of-repo** artefacts:
 ## Step 0 — Run the categorisation questionnaire
 
 Before any GitHub state changes, the technical lead drafts the
-proforma at [`templates/compliance/system-category-assessment.md`](https://github.com/CCTC-team/.github/blob/main/templates/compliance/system-category-assessment.md)
-and works through the questionnaire at [`docs/system-category-questionnaire.md`](https://github.com/CCTC-team/.github/blob/main/docs/system-category-questionnaire.md).
-The wiki orientation is at [[System-Category-Questionnaire]].
+proforma at [`templates/compliance/regulatory-tier-assessment.md`](https://github.com/CCTC-team/.github/blob/main/templates/compliance/regulatory-tier-assessment.md)
+and works through the questionnaire at [`docs/regulatory-tier-questionnaire.md`](https://github.com/CCTC-team/.github/blob/main/docs/regulatory-tier-questionnaire.md).
+The wiki orientation is at [[Regulatory-Tier-Questionnaire]].
 
 Outcomes:
 
-- Section A — `system_category` value (`critical-trial` /
-  `trial-governance` / `personal-data` / `none`).
-- Section B — `gamp_category` (3 / 4 / 5; `critical-trial` is
+- Section A — `regulatory_tier` value (`gcp-critical` /
+  `gcp-supporting` / `data-protection` / `none`).
+- Section B — `gamp_category` (3 / 4 / 5; `gcp-critical` is
   restricted to 4 or 5).
 - Section C — which `regulatory_pillars` are `in-scope` /
   `partial` / `out-of-scope`, with rationale per pillar.
-- Section D — for `critical-trial` only, the inspector-readiness
+- Section D — for `gcp-critical` only, the inspector-readiness
   fields (`audit_trail_kind`, `account_model`, `pid_boundary`,
   `retention_years`, `csv_evidence`, and the `requirements.*` block).
 
@@ -84,7 +84,7 @@ the QMS so it is recoverable if the system later changes scope.
 
 ## Step 1 — Set the org property
 
-With Step 0 signed off, an org admin sets `system_category` on the
+With Step 0 signed off, an org admin sets `regulatory_tier` on the
 repo:
 
 ```bash
@@ -92,7 +92,7 @@ gh api -X PATCH /orgs/CCTC-team/properties/values --input - <<'JSON'
 {
   "repository_names": ["the-repo"],
   "properties": [
-    { "property_name": "system_category", "value": "critical-trial" }
+    { "property_name": "regulatory_tier", "value": "gcp-critical" }
   ]
 }
 JSON
@@ -102,9 +102,9 @@ Pick the value carefully — see the table on [[Compliance-Framework]]:
 
 | Value | Use when |
 | --- | --- |
-| `critical-trial` | Captures, transforms, or validates trial data |
-| `trial-governance` | Trial metadata only (eTMF, CTMS, QMS, project trackers) |
-| `personal-data` | Personal data with no trial nexus |
+| `gcp-critical` | Captures, transforms, or validates trial data |
+| `gcp-supporting` | Trial metadata only (eTMF, CTMS, QMS, project trackers) |
+| `data-protection` | Personal data with no trial nexus |
 
 Use `none` (or leave unset) for pure infrastructure.
 
@@ -112,7 +112,7 @@ After the property is set, the next `sync-property-topics.yml` run
 (daily at `23 3 * * *` UTC, or trigger manually with
 `gh workflow run sync-property-topics.yml -f repos="the-repo"`) will
 add the matching topic pill to the repo home page so the category is
-visible at a glance. See [[System-Category-Property]].
+visible at a glance. See [[Regulatory-Tier-Property]].
 
 ## Step 2 — Let drift run
 
@@ -148,8 +148,8 @@ inspector-shaped only after a human fills in the `TODO` fields.
 **The source of those values is the Step 0 proforma** — copy each
 field across rather than re-deciding it here. At minimum:
 
-- `system_category` and `gamp_category` — from proforma Sections A
-  and B. The schema rejects a `critical-trial` with `gamp_category:
+- `regulatory_tier` and `gamp_category` — from proforma Sections A
+  and B. The schema rejects a `gcp-critical` with `gamp_category:
   3`.
 - `regulatory_pillars[]` with `status` and `notes` for each — from
   proforma Section C. Include all six pillars, including the
@@ -159,7 +159,7 @@ field across rather than re-deciding it here. At minimum:
 - `contacts.qa_lead` — actual person, not `TODO@cctc-team`.
 - `contacts.data_protection_officer`.
 
-For `critical-trial` repos, also copy the inspector-readiness fields
+For `gcp-critical` repos, also copy the inspector-readiness fields
 from proforma Section D — `audit_trail_kind`, `account_model`,
 `pid_boundary`, `retention_years`, and the `requirements.*` block
 (`audit_trail`, `electronic_signatures`, `validation_documentation`,
@@ -267,7 +267,7 @@ This lists every rule currently active on `main` in the repo. You
 should see:
 
 - Baseline: `non_fast_forward`, `deletion` (always-on, `active` mode)
-- One of Ruleset A or B, depending on `system_category`, currently
+- One of Ruleset A or B, depending on `regulatory_tier`, currently
   in `enforcement: evaluate` — the rules will appear in the listing
   but will not block pushes yet. Check the **org-level Insights
   panel** at `Organization → Settings → Rules → Insights` for any
@@ -275,7 +275,7 @@ should see:
 
 If the category ruleset doesn't appear at all, the
 `repository_property` condition isn't matching — re-check the
-`system_category` value on the repo. See [[Branch-Protection-Rulesets]]
+`regulatory_tier` value on the repo. See [[Branch-Protection-Rulesets]]
 for the flip-to-active conditions.
 
 ## Step 8 — Make sure committers can sign
@@ -301,20 +301,20 @@ rejected at `git push` time and the developer experience is
   `.github/CODEOWNERS` file by hand; this is repo-by-repo, not
   inherited. The rulesets' `require_code_owner_review` is a no-op
   when CODEOWNERS is empty, so adding it is non-blocking but
-  recommended for `critical-trial` repos.
+  recommended for `gcp-critical` repos.
 - **Required status checks** — added per-repo once CI workflow names
   are stable. Not part of the org rulesets.
 
 ## De-regulating a repo
 
-Set `system_category` back to `none`:
+Set `regulatory_tier` back to `none`:
 
 ```bash
 gh api -X PATCH /orgs/CCTC-team/properties/values --input - <<'JSON'
 {
   "repository_names": ["the-repo"],
   "properties": [
-    { "property_name": "system_category", "value": "none" }
+    { "property_name": "regulatory_tier", "value": "none" }
   ]
 }
 JSON
@@ -324,7 +324,7 @@ After this:
 
 - The drift workflow stops touching the repo on its next run.
 - Both rulesets stop targeting the repo (the
-  `repository_property` condition filters by `system_category`).
+  `repository_property` condition filters by `regulatory_tier`).
 - The repo's existing `.compliance.yml`, schema copy, banner, and
   contributing doc are **not** deleted — drift doesn't remove what
   it once added. Clean up by hand on a regular PR with a clear

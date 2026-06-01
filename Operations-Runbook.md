@@ -94,7 +94,7 @@ gh api /orgs/CCTC-team/rulesets \
 ### Inspect one ruleset
 
 ```bash
-gh api /orgs/CCTC-team/rulesets/16892559   # cctc-critical-trial
+gh api /orgs/CCTC-team/rulesets/16892559   # cctc-gcp-critical
 gh api /orgs/CCTC-team/rulesets/16889857   # cctc-regulated-non-critical
 ```
 
@@ -110,7 +110,7 @@ gh api /orgs/CCTC-team/rulesets/16889857   # cctc-regulated-non-critical
 3. Commit the JSON change so the in-repo file matches the live state.
 
 For Ruleset A, **don't flip without** a non-developer approver
-configured on every `critical-trial` repo — zero bypass means a solo
+configured on every `gcp-critical` repo — zero bypass means a solo
 developer cannot merge anything once it's active. See
 [[Branch-Protection-Rulesets]].
 
@@ -159,11 +159,11 @@ App: `CCTC Label Sync`, `CCTC Compliance Drift`, `CCTC Property Sync`,
 and (if you chose Option B) `CCTC Project Enforcement` — see
 [[GitHub-Apps]].
 
-## System category property
+## Regulatory tier property
 
 ### Mirror property values to repo topics
 
-The `system_category` value also appears as a topic pill on each
+The `regulatory_tier` value also appears as a topic pill on each
 repo's home page, kept in sync by
 [`sync-property-topics.yml`](https://github.com/CCTC-team/.github/blob/main/.github/workflows/sync-property-topics.yml).
 Manual run:
@@ -183,7 +183,7 @@ gh api --paginate /orgs/CCTC-team/properties/values \
   | jq -r '
       .[]
       | .repository_name as $r
-      | (.properties[]? | select(.property_name == "system_category") | "\($r)\t\(.value // "(unset)")")
+      | (.properties[]? | select(.property_name == "regulatory_tier") | "\($r)\t\(.value // "(unset)")")
     '
 ```
 
@@ -194,13 +194,13 @@ gh api -X PATCH /orgs/CCTC-team/properties/values --input - <<'JSON'
 {
   "repository_names": ["repo-a", "repo-b"],
   "properties": [
-    { "property_name": "system_category", "value": "critical-trial" }
+    { "property_name": "regulatory_tier", "value": "gcp-critical" }
   ]
 }
 JSON
 ```
 
-See [[System-Category-Property]] for the full workflow including
+See [[Regulatory-Tier-Property]] for the full workflow including
 de-regulation.
 
 ## Commit signing
@@ -331,7 +331,7 @@ App's installation settings.
 
 ### `compliance-drift.yml` log shows zero regulated repos
 
-`system_category` isn't set on any repo, or the Compliance Drift
+`regulatory_tier` isn't set on any repo, or the Compliance Drift
 App is missing **Organization → Custom properties: read**. Check both.
 
 ### `compliance-check.yml` fails on an opted-in repo with "Required compliance file missing"

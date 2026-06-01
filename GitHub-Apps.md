@@ -41,7 +41,7 @@ Org secrets:
 | Repository → Contents | Read & Write | Commit drift-fix patches to regulated repos |
 | Repository → Pull requests | Read & Write | Open / refresh the drift PR |
 | Repository → Metadata | Read | Mandatory baseline for any App |
-| Organization → Custom properties | Read | List repos where `system_category != none` |
+| Organization → Custom properties | Read | List repos where `regulatory_tier != none` |
 
 Org secrets:
 
@@ -61,7 +61,7 @@ Org secrets:
 | --- | --- | --- |
 | Repository → Administration | Read & Write | `PUT /repos/{owner}/{repo}/topics` requires admin scope |
 | Repository → Metadata | Read | Mandatory baseline for any App |
-| Organization → Custom properties | Read | Read the `system_category` value for each repo |
+| Organization → Custom properties | Read | Read the `regulatory_tier` value for each repo |
 
 Org secrets:
 

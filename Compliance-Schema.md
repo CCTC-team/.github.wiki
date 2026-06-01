@@ -7,7 +7,7 @@ locally without cross-repo authentication.
 
 The **values** that populate the fields below are decided by the
 upstream categorisation process — see
-[[System-Category-Questionnaire]]. This page documents what each field
+[[Regulatory-Tier-Questionnaire]]. This page documents what each field
 means and the schema's constraints; the proforma documents *why* a
 given value was chosen.
 
@@ -16,12 +16,12 @@ given value was chosen.
 **Always required** (regardless of category):
 
 - `schema_version`
-- `system_category`
+- `regulatory_tier`
 - `regulatory_pillars`
 - `gamp_category`
 - `last_reviewed`
 
-**Additionally required for `system_category == critical-trial`** (via
+**Additionally required for `regulatory_tier == gcp-critical`** (via
 the `allOf` conditional in the schema):
 
 - `requirements` (with at least `audit_trail`, `validation_documentation`,
@@ -31,7 +31,7 @@ the `allOf` conditional in the schema):
 - `account_model`
 - `pid_boundary`
 
-**Additionally required for `system_category == trial-governance`:**
+**Additionally required for `regulatory_tier == gcp-supporting`:**
 
 - `retention_years`
 
@@ -55,14 +55,14 @@ Per-version notes:
 | `1` | Original metadata schema. |
 | `2` | Adds optional `validated_paths` / `exempt_paths` — the per-repo path-scope declaration the [[GxP-Traceability-Gate]] reads. v1 files keep validating; they just can't declare a path scope (the gate falls back to strict mode). |
 
-### `system_category` (enum)
+### `regulatory_tier` (enum)
 
-One of `critical-trial`, `trial-governance`, `personal-data`, `none`.
-**Must match** the value of the `system_category` org custom property
+One of `gcp-critical`, `gcp-supporting`, `data-protection`, `none`.
+**Must match** the value of the `regulatory_tier` org custom property
 on this repo — keep them in sync by convention; nothing currently
 auto-checks the match.
 
-See [[System-Category-Property]].
+See [[Regulatory-Tier-Property]].
 
 ### `regulatory_pillars` (array, minItems 1, uniqueItems true)
 
@@ -93,7 +93,7 @@ The GAMP 5 software category:
 | `5` | Custom code | In-house apps, scripts, REDCap External Modules |
 
 The conditional schema enforces `gamp_category ∈ {4, 5}` for
-`critical-trial` — a pure GAMP-3 system cannot be critical-trial by
+`gcp-critical` — a pure GAMP-3 system cannot be gcp-critical by
 definition (no configuration or code to validate).
 
 ### `retention_years` (integer 1–50)
@@ -103,13 +103,13 @@ Minimum retention period in years. UK CT Regs (as amended by SI
 records on applications submitted on or after that date; pre-amendment
 trials remain on the **5-year** rule under the 2004 Regs. The
 proforma's Section D rationale should cite which regime applies.
-Required for `critical-trial` and `trial-governance`; optional for
-`personal-data` (where UK-GDPR storage-limitation drives *shorter*
+Required for `gcp-critical` and `gcp-supporting`; optional for
+`data-protection` (where UK-GDPR storage-limitation drives *shorter*
 retention, not longer).
 
 ### `audit_trail_kind` (enum)
 
-Inspector-readiness field; required for `critical-trial`.
+Inspector-readiness field; required for `gcp-critical`.
 
 | Value | Meaning |
 | --- | --- |
@@ -118,11 +118,11 @@ Inspector-readiness field; required for `critical-trial`.
 | `append-only` | Records can be added but never modified or deleted |
 | `none` | No audit trail |
 
-MHRA Inspectorate expects `extractable` for `critical-trial`.
+MHRA Inspectorate expects `extractable` for `gcp-critical`.
 
 ### `account_model` (enum)
 
-Inspector-readiness; required for `critical-trial`.
+Inspector-readiness; required for `gcp-critical`.
 
 | Value | Meaning |
 | --- | --- |
@@ -132,12 +132,12 @@ Inspector-readiness; required for `critical-trial`.
 | `mixed` | Mostly named, some shared |
 
 MHRA position: shared accounts break ALCOA+ attributability for any
-GCP-relevant action. `shared` or `mixed` on a `critical-trial` repo is
+GCP-relevant action. `shared` or `mixed` on a `gcp-critical` repo is
 an inspector finding waiting to happen.
 
 ### `pid_boundary` (enum)
 
-Inspector-readiness; required for `critical-trial`.
+Inspector-readiness; required for `gcp-critical`.
 
 | Value | Meaning |
 | --- | --- |
@@ -153,7 +153,7 @@ able to point an inspector at this on demand.
 
 ### `requirements` (object)
 
-Required for `critical-trial`. Inside, every sub-field is its own enum:
+Required for `gcp-critical`. Inside, every sub-field is its own enum:
 
 - `audit_trail` ∈ {`required`, `recommended`, `not-applicable`}
 - `electronic_signatures` ∈ {`required`, `recommended`, `not-applicable`}
@@ -161,7 +161,7 @@ Required for `critical-trial`. Inside, every sub-field is its own enum:
 - `change_control` ∈ {`formal`, `lightweight`, `not-applicable`}
 - `access_review_frequency` ∈ {`monthly`, `quarterly`, `biannual`, `annual`}
 
-The `critical-trial` conditional additionally requires that
+The `gcp-critical` conditional additionally requires that
 `audit_trail`, `validation_documentation`, and `change_control` be
 present (i.e. not omitted).
 
@@ -233,7 +233,7 @@ Record the rationale in the repo's QMS for any non-obvious exemption.
 ## Worked example
 
 The stub in [`templates/compliance/.compliance.yml.example`](https://github.com/CCTC-team/.github/blob/main/templates/compliance/.compliance.yml.example)
-shows a complete `critical-trial` posture for a UK academic CTU EDC.
+shows a complete `gcp-critical` posture for a UK academic CTU EDC.
 The drift workflow uses this file as the seed when stubbing
 `.compliance.yml` into a regulated repo that doesn't have one. Every
 `TODO` in the seed is a field the repo owner must hand-fill before the
@@ -245,7 +245,7 @@ Key choices in the example, worth mirroring:
   carrying a notes line.
 - `gamp_category: 5` — most CCTC repos are custom code.
 - `retention_years: 25` — UK CT Regs minimum.
-- `requirements.change_control: formal` — critical-trial systems
+- `requirements.change_control: formal` — gcp-critical systems
   don't get to use lightweight change control.
 - `review_cadence_months: 6` — twice a year, tighter than the
   validator's 12-month default; reflects the pace of regulatory

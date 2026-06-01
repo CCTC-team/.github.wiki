@@ -176,7 +176,7 @@ board — useful when QA does the annual sweep.
 - **Not a tracker for ordinary bugs.** Use ordinary issues for bugs
   and chores. Validation cards represent **validated requirements** —
   one card per URS row, and only for repos with
-  `system_category != none`.
+  `regulatory_tier != none`.
 - **Not a per-repo opt-in.** Nothing in the framework rejects a
   regulated repo for not having a copy of the template. The
   traceability gate enforces the issue-level Risk ID / Requirement ID

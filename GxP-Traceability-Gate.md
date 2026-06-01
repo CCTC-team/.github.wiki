@@ -19,7 +19,7 @@ For every PR against `main` (or `develop`) in a regulated repo:
 
 1. **Is the repo regulated?** If there is no `.compliance.yml` at the
    PR's base, the workflow exits success — the gate is not applicable.
-2. **Is `system_category` set to something other than `none`?** If
+2. **Is `regulatory_tier` set to something other than `none`?** If
    `none`, exit success.
 3. **Compute in-scope changes.** Diff `base...head`, then intersect
    with `validated_paths` and subtract `exempt_paths` (both declared
@@ -203,7 +203,7 @@ the rows the gate would (or did) block on.
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
-│ system_category (org property) — drives whether gate runs    │
+│ regulatory_tier (org property) — drives whether gate runs    │
 └──────────────────────────────────────────────────────────────┘
                               │
                               ▼

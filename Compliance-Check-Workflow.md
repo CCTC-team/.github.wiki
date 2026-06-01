@@ -26,7 +26,7 @@ jobs:
 
 That's it. The drift workflow will add this file automatically for any
 regulated repo missing it — so in practice you set
-`system_category != none`, wait for the nightly run, merge the drift
+`regulatory_tier != none`, wait for the nightly run, merge the drift
 PR, and the validator is on.
 
 ## Workflow inputs
@@ -77,7 +77,7 @@ caching introduces its own risk of stale dependencies.
 ```
 
 This is the structural check — required fields, enum values,
-conditional rules (e.g. `critical-trial` ⇒ `gamp_category ∈ {4,5}`).
+conditional rules (e.g. `gcp-critical` ⇒ `gamp_category ∈ {4,5}`).
 Failures here usually mean a typo or a hand-edit that broke the YAML;
 fix the file and push.
 
@@ -132,7 +132,7 @@ the PR's "Summary" tab without checking out the branch.
 
 ## What it deliberately does **not** check
 
-- **`system_category` matches the org property.** Out of scope —
+- **`regulatory_tier` matches the org property.** Out of scope —
   this is a read-only inputs-side check that would need cross-repo
   permissions just to look up its own owning org's property. Drift
   detection covers the eventual consistency case.
@@ -147,6 +147,6 @@ the PR's "Summary" tab without checking out the branch.
 | Annotation | Likely fix |
 | --- | --- |
 | `::error file=.compliance.yml::Required compliance file missing` | The drift workflow hasn't run since the repo was tagged. Wait for the next nightly run or trigger it manually. |
-| Schema validation error mentioning a missing required field under `requirements` | The repo is `critical-trial` and the YAML is missing one of `audit_trail` / `validation_documentation` / `change_control`. |
+| Schema validation error mentioning a missing required field under `requirements` | The repo is `gcp-critical` and the YAML is missing one of `audit_trail` / `validation_documentation` / `change_control`. |
 | `schema_version=X is not in supported set [...]` | The central validator's supported set has moved past the version the repo declares. Open a migration PR bumping `schema_version` in `.compliance.yml` and adding any newly required fields. |
 | `last reviewed YYYY-MM-DD (N days ago), exceeds cadence` | QA lead needs to re-review and bump `last_reviewed`. |

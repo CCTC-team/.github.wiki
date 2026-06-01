@@ -2,7 +2,7 @@
 
 [`.github/workflows/compliance-drift.yml`](https://github.com/CCTC-team/.github/blob/main/.github/workflows/compliance-drift.yml)
 is the eventual-consistency arm of the compliance framework. Once a
-night it audits every regulated repo (anything with `system_category !=
+night it audits every regulated repo (anything with `regulatory_tier !=
 none`) for the seven-piece scaffolding listed below, and opens a PR
 against any repo that has drifted.
 
@@ -105,7 +105,7 @@ gh api --paginate "/orgs/$ORG/properties/values" \
       .[]
       | select(
           any(.properties[]?;
-              .property_name == "system_category"
+              .property_name == "regulatory_tier"
               and .value != null
               and .value != "none")
         )
@@ -238,7 +238,7 @@ The App itself needs:
 | Repository → Contents | Read & Write | Commit drift-fix patches |
 | Repository → Pull requests | Read & Write | Open / refresh the drift PR |
 | Repository → Metadata | Read | Mandatory baseline |
-| Organization → Custom properties | Read | List repos where `system_category != none` |
+| Organization → Custom properties | Read | List repos where `regulatory_tier != none` |
 
 Step-by-step App provisioning is in
 [`docs/compliance-drift-app-setup.md`](https://github.com/CCTC-team/.github/blob/main/docs/compliance-drift-app-setup.md).
