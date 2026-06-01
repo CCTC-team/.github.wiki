@@ -1,11 +1,13 @@
-# Releasing a system that spans multiple repos — open design question
+# Releasing a system that spans multiple repos
 
-> **Status: OPEN DESIGN QUESTION — not yet decided.** Unlike
-> [[Release-Process]] and [[Release-Build-Contract]] (which describe the
-> agreed *target*), this page records a problem we have **not** resolved yet
-> and the options on the table. It exists so the analysis is not lost; it is
-> **not** a specification. Nothing here is binding until a decision is taken
-> and folded into the target pages.
+> **Status: DECIDED for the worked example; retained as discussion.** The
+> structural decision for *this* system is recorded under
+> [[#the-decision|The decision]] below. The surrounding analysis is kept
+> deliberately: this is **one** worked example, and other apps may split
+> differently, so the reasoning (what multi-repo breaks, repo roles, the
+> shared-service case, the candidate topologies) stays here as reference.
+> The agreed *target* process itself lives in [[Release-Process]] and
+> [[Release-Build-Contract]]; fold anything newly binding into those.
 
 ## The question
 
@@ -18,10 +20,20 @@ repos. The motivating example:
 - **`api`** — the back end (deployable)
 - **`dto`** — a shared package of data-transfer types, a **build-time
   dependency** of both `ui` and `api` (publishable library, not deployed)
+- **`files`** — a supporting service that **ingests, stores and serves
+  files**. Unlike the three above it is **not part of this system's release
+  unit at all**: it is a **deployable service in its own right** that *this*
+  app calls at **runtime**, and that **other, completely independent apps**
+  also call. A shared platform dependency, not a component of one system.
 
 The ideal expressed: **one process that builds all dependent parts** and
 releases the system as a coherent, validated whole. How should the regulated
 release process work when the code is split like this?
+
+> The first three repos (`ui`/`api`/`dto`) are members of **one** system and
+> are analysed as such below. The fourth (`files`) is a **different question**
+> — a deployable service shared across *many* systems — and is treated in its
+> own section, [[#a-fourth-repo-of-a-different-kind--a-shared-deployable-supporting-service|A fourth repo of a different kind]].
 
 ## What multi-repo breaks in the current single-repo assumptions
 
@@ -65,6 +77,78 @@ notion the current contract lacks: **repo role — deployable service vs
 publishable library** (a library has `push` to a registry, not
 `deploy:production`).
 
+## A fourth repo of a different kind — a shared, deployable supporting service
+
+The three repos above are all **members of one system**: `dto` is built into
+`ui`/`api`, and the whole set is released together. A **file
+ingest/store/serve service consumed by this app *and* by other independent
+apps** is a different animal, and it breaks a *different* set of assumptions
+than `dto` did. The reframe above split repos into two roles — deployable
+*service* vs publishable *library*. The file service fits **neither**, and
+forces a **third role**.
+
+| Role | Coupling | Build-once + attest + SBOM | Own PQ + e-sig + Release | Appears in a system's BOM as… |
+|---|---|---|---|---|
+| Deployable service (`ui`, `api`) | runtime, **owned by one system** | yes | yes — *inside the system's integrated PQ* | a built component (pinned digest) |
+| Publishable library (`dto`) | **build-time**, linked into consumers | yes | no — *qualified in context of its consumer* | a built component (pinned version/digest) |
+| **Shared supporting service (`files`)** | **runtime, owned by no one system; consumed by many** | yes | **yes — standalone, on its own lifecycle** | an **external pinned dependency** (API version/contract + qualified endpoint), **not** a built component |
+
+**Consequences specific to a shared runtime service:**
+
+1. **It runs the *single-repo* process unchanged — for itself.** Because it is
+   a standalone deployable with its own users, the existing [[Release-Process]]
+   applies to it **directly**: build-once → RC/PQ env → integrated PQ *of the
+   file service* → Environment-gated e-signature → durable Release. It does
+   **not** fold into this app's release train as a built component the way
+   `dto` does. The multi-repo orchestration question (topologies A/B/C below)
+   is about composing **one** system; the file service sits **outside** any one
+   train.
+
+2. **"Qualified in context" does not rescue you here.** `dto` needs no PQ of
+   its own because PQ-ing its consumer exercises it. A shared service is
+   *deployed independently and serves consumers you do not control*, so it must
+   be **qualified on its own**, *and* **each** consuming system must
+   **separately** integration-qualify against a **pinned version/API contract**
+   of it. Two PQ obligations, not one: the service's own, and the seam.
+
+3. **The dependency is pinned by API version/contract, not a baked-in build
+   digest.** `dto`'s diamond is resolved at *build* time (the consumer embeds
+   an exact `dto` digest, so build-once = ship-once). The file service is
+   reached at *runtime* over an interface. The consuming system's composition
+   manifest therefore pins a **service version + interface contract** (and
+   records the qualified endpoint/environment), not a byte-for-byte artifact it
+   ships. **The validated seam is the contract**, so the contract must itself be
+   a versioned, testable artifact.
+
+4. **Change-impact fans out across *systems*, not just repos — a far wider
+   blast radius.** A `dto` bump invalidates the validated state of `ui`/`api`
+   **within this one system**. A change to the shared service can invalidate
+   the validated state of **every independent app that consumes it**. Change
+   control crosses **system and ownership boundaries**, and there is **no
+   atomic update** — you cannot re-PQ all consumers in one transaction the way
+   a monorepo lets you. This promotes **API versioning, backward
+   compatibility, parallel-running of versions, and deprecation windows** to
+   *regulatory* controls: they are what keep already-qualified consumers valid
+   while the service evolves, not merely engineering hygiene.
+
+5. **Its regulatory tier is set by its *own* data criticality and by the
+   *highest* tier among its consumers.** A service that ingests, stores and
+   serves files is a **system of record for documents** — ALCOA+, retention,
+   tamper-evident audit trail, integrity (hashing) of stored bytes, and
+   hard-delete prevention apply to it **regardless of any consumer**. On top of
+   that, if any consuming app relies on it for a `gcp-critical` function, it
+   must be qualified to **at least** that tier. Practically a file store for
+   trial documents is plausibly **`gcp-critical` in its own right** — see
+   [[Regulatory-Tier-Questionnaire]].
+
+6. **Shared deployment ⇒ shared validation state and a shared blast radius for
+   downtime/change.** If one instance serves several trials/apps, a
+   re-validation, migration or outage driven by one consumer touches **all** of
+   them, and multi-tenant storage of trial data raises **segregation /
+   blinding** obligations. The alternative — an instance per consumer/tenant —
+   trades that for per-instance qualification and change-control overhead.
+   Which model is used is itself a documented, risk-based decision.
+
 ## Three candidate topologies
 
 | | Topology | How it works | Regulatory trade-off |
@@ -88,10 +172,13 @@ durable Release). Only the *granularity* changes:
 | `gh attestation verify` one artifact | verify **each** component's attestation before composing |
 | one Environment gate = the e-signature | one **system-level** Environment gate in the orchestrator (component pushes may be ungated/lighter) |
 
-## What the target spec would need to gain (if we adopt B or C)
+## What the target spec would need to gain (multi-repo / shared-service)
 
-The current [[Release-Build-Contract]] is single-repo. Supporting multi-repo
-would require three additions it does **not** have today:
+The current [[Release-Build-Contract]] is single-repo. Supporting the splits
+discussed here would require additions it does **not** have today. **This
+app's chosen shape exercises only the role notion (3) and the shared-service
+external pin (4)** — a monorepo needs no composition BOM; items (1)–(2) apply
+to apps that adopt an orchestrator (topology B/C):
 
 1. **A system-composition manifest** — the BOM: component repos + pinned
    versions/digests + dependency order. The multi-repo analogue of the
@@ -101,38 +188,53 @@ would require three additions it does **not** have today:
 3. **Repo role in the contract** — deployable-service vs publishable-library,
    so a library is not forced to declare `deploy:production`/PQ it does not
    have, and PQ + the e-signature land at the integrated level.
+4. **A shared-service role + external runtime-dependency pinning.** Beyond
+   service-vs-library, a **third role** for a **deployable service shared
+   across independent systems**, plus a way for a system's composition manifest
+   to pin an **external** dependency by **version/API contract + qualified
+   endpoint** (not a bundled build digest) and to record that the service
+   carries its **own** Release and PQ. With it comes a convention for the
+   **interface contract** as a versioned, testable artifact — the validated
+   seam between an app and the shared service.
 
-## Current leaning (not a decision)
+## The decision
 
-- If components are tightly coupled and almost always shipped together,
-  **weigh monorepo (A)** first — it makes the regulatory story dramatically
-  simpler and "one process builds everything" becomes the default.
-- Given existing separate repos and the "one process" goal, **topology C**
-  is the natural fit: treat `dto` (and likely `api`) as **components**
-  (build-once + attest + SBOM + version, published to the registry) and make
-  the **deployable system the PQ/authorisation/Release unit**, owned by an
-  orchestrating release repo that pins the exact set.
+**The default — and the simple case — is one repo, many projects, one
+release.** Most apps live here: a single repository containing several
+projects builds and releases as one unit, and the single-repo
+[[Release-Process]] applies unchanged. Splitting into multiple repos is the
+*exception*, taken only when a boundary genuinely demands it.
 
-## Questions to resolve before deciding
+For the worked example on this page the split is:
 
-- [ ] Are `ui`/`api`/`dto` released together often enough to justify a
-  monorepo, or is independent cadence a hard requirement?
-- [ ] What is `dto`'s own `regulatory_tier`? A shared library that encodes
-  trial-data structures is plausibly `gcp-critical`/`gcp-supporting` in
-  its own right — see the "shared library" worked example in
-  [[Regulatory-Tier-Questionnaire]].
-- [ ] Where does the orchestrating release + the system-level e-signature
-  live — a dedicated release repo, or the top-level deployable repo?
-- [ ] How much re-validation does a shared-`dto` change trigger in
-  consumers? (Risk-based per GAMP 5: additive change → limited regression;
-  breaking change → fuller re-PQ. The pinned manifest enables the impact
-  analysis.)
-- [ ] Do component (library) releases need their own durable Release, or is
-  an attested registry package + the system Release sufficient?
+- **`ui` + `api` + `dto` → one monorepo, three projects** (this is
+  **topology A**). `dto` is an **internal** project referenced by `ui` and
+  `api` via a project reference — *qualified in context*, **not** separately
+  released or published. `ui` and `api` are the deployable projects. One build
+  in dependency order, one integrated PQ, one Environment-gated e-signature,
+  one system Release. **No orchestrator, no cross-repo BOM, no standalone
+  `dto` release.** (If a real *external* consumer of `api` ever appears,
+  publishing `dto` — or better, an OpenAPI contract — is a *distribution*
+  decision taken then; it does not require pulling `dto` back into its own
+  repo, because it is already an isolated project.)
+- **`files` → its own repo** — the **shared supporting-service** role. It
+  runs the single-repo process *for itself* (build-once → RC/PQ env →
+  integrated PQ of the file service → e-signature → durable Release) and is
+  consumed at **runtime**. Each consuming app pins it as an **external
+  dependency by version + interface contract** and integration-qualifies
+  against that pin. Its own `regulatory_tier` is set by the data it holds (a
+  document system of record) and floored by the highest tier among its
+  consumers — see [[Regulatory-Tier-Questionnaire]].
+
+**Net:** the only genuine cross-repo boundary is **app ↔ `files`**, handled by
+the shared-service role plus an external version/contract pin — *not* by a
+release-train orchestrator. **Topologies B and C and the system-composition
+BOM are therefore not used by this app**; they remain above as discussion for
+apps whose components must live in separate repos on independent cadence.
 
 ## See also
 
-- [[Release-Process]] — the single-repo target this question extends
+- [[Release-Process]] — the single-repo process this page builds on
 - [[Release-Build-Contract]] — the build-target contract that would gain the
   system-composition manifest + repo-role notion
 - [[Regulatory-Tier-Questionnaire]] — classifying a shared library
