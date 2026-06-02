@@ -91,10 +91,22 @@ provenance covers a build bundle rather than the running image, and re-introduce
 non-determinism. **CI builds and signs; the server verifies and pulls by
 digest.**
 
-> The `publish:registry` target **must export the pushed `sha256` digest** to
-> `$GITHUB_ENV` under the manifest's `image.digest_env`, so the workflow can
-> attest and reference that exact digest. The workflow reads it back, validates
-> it is a real `sha256:…` digest, and attests build provenance + SBOM over it.
+> The `publish:registry` target **must export each image's pushed `sha256`
+> digest** to `$GITHUB_ENV` under that image's `images.<name>.digest_env`, so the
+> workflow can attest and reference each exact digest. The workflow reads each
+> back, validates it is a real `sha256:…` digest, and attests build provenance +
+> SBOM over each image (one matrix leg per image).
+
+### Multi-component repos
+
+A repo may ship **more than one image** — a UI host and an API, an app and its
+docs, a service and a worker. Each genuinely separate component is its own image
+(one process per container); do **not** merge components into one image to keep
+"one image per repo". The cohesion boundary is the **Release**, not the image:
+**one repo → one version → one Release → N independently-attested images,
+deployed atomically.** Keep co-versioned, co-deployed, jointly-validated
+components in one repo; split into separate repos only when a component has its
+own consumers and release cadence.
 
 ## Per-repo binding — the manifest
 
@@ -106,8 +118,9 @@ Each repo declares `.github/release-targets.yml`
   rejected by the schema), each with a `run` command and optional `outputs`
   globs;
 - a `version_pin_env` — the env var the build honours to pin the version;
-- an `image` block (`registry`, `repository`, `digest_env`) for hosted apps that
-  package a container image; omitted for repos whose distributable is a package
+- an `images` map (keyed by component name; each entry `registry`, `repository`,
+  `digest_env`, and an optional `sbom` glob) for hosted apps that package one or
+  more container images; omitted for repos whose distributable is a package
   (nupkg/zip);
 - an informational `build_tool`.
 

@@ -153,7 +153,7 @@ forces a **third role**.
 
 | | Topology | How it works | Regulatory trade-off |
 | --- | --- | --- | --- |
-| **A** | **Monorepo** | `ui`+`api`+`dto` in one repo; the existing single-repo process applies directly — one build (in dependency order) producing one image, one integrated validation, one milestone across all components, one Release. | **Cleanest story**: one change-control unit, atomic cross-component changes, one traceability surface, one PQ. Cost: coarser build isolation / access control. Worth serious consideration if components are tightly coupled and usually released together. |
+| **A** | **Monorepo** | `ui`+`api`+`dto` in one repo; the existing single-repo process applies directly — one build (in dependency order) producing **one image per deployable component** (the `images` map), one integrated validation, one milestone across all components, one Release that publishes and attests the whole image set, deployed atomically. | **Cleanest story**: one change-control unit, atomic cross-component changes, one traceability surface, one PQ. Cost: coarser build isolation / access control. Worth serious consideration if components are tightly coupled and usually released together. |
 | **B** | **Independent per-repo releases + integration validation at the top** | Each repo releases its own image on its own cadence; `dto` v1.2 → `api` pins it & releases → `ui` pins `api`/`dto` & releases. PQ/authorisation only at the top of the dependency chain. | Simple to operate, but "what exactly is the validated, released system?" is scattered across three Release pages and three milestones — **weaker inspection story**, and easy to run a *combination* in production that was never PQ'd as a set. |
 | **C** | **Orchestrating "release-train" repo** *(matches the "one process" ideal)* | A release/deployment repo declares the **system composition** (which versions of `ui`/`api`/`dto` + dependency order) and runs one pipeline: build each component **once, in dependency order** (build `dto` once, then `api`/`ui` against that one `dto` — not rebuilding `dto` three times); compose & pin the set of image digests (the BOM); **one integrated PQ + `production` Environment authorisation**; the agent pulls the pinned set by digest; publish **one system Release** pinning every component digest with aggregated evidence. | Delivers "one process builds all dependent parts" **while preserving build-once + pull-by-digest**. More moving parts (cross-repo orchestration), but the integrated PQ + single authorisation + single system Release is the strong inspection story. |
 
@@ -202,7 +202,8 @@ to apps that adopt an orchestrator (topology B/C):
 
 **The default — and the simple case — is one repo, many projects, one
 release.** Most apps live here: a single repository containing several
-projects builds and releases as one image and one Release, and the single-repo
+projects builds and releases as **one or more component images** (each its own
+process — e.g. a UI host and an API) under **one Release**, and the single-repo
 [[Release-Process]] applies unchanged. Splitting into multiple repos is the
 *exception*, taken only when a boundary genuinely demands it.
 

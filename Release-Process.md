@@ -119,7 +119,7 @@ flowchart TB
 
     subgraph CI["CI — reusable release.yml (hardened runner, OIDC identity)"]
         direction TB
-        C0["gate on regulatory_tier"] --> C1["check build-target contract"] --> C2["verify the tag is signed"] --> C3["build → package (OCI image)<br/>→ publish:registry (GHCR, by digest)"] --> C4["sbom → grype vuln-scan"] --> C5["attest provenance + SBOM<br/>OVER the image digest"] --> C6["validation-docs → SHA256SUMS<br/>→ milestone-scoped notes + CtQ matrix"] --> C7["gh release create:<br/>evaluate ⇒ DRAFT · active ⇒ PUBLISHED (gated)"]
+        C0["gate on regulatory_tier"] --> C1["check build-target contract"] --> C2["verify the tag is signed"] --> C3["build → package (OCI image(s),<br/>one per component) → publish:registry (GHCR, by digest)"] --> C4["sbom (one per image) → grype vuln-scan"] --> C5["attest provenance + SBOM<br/>OVER EACH image digest (matrix)"] --> C6["validation-docs → SHA256SUMS<br/>→ milestone-scoped notes + CtQ matrix"] --> C7["gh release create:<br/>evaluate ⇒ DRAFT · active ⇒ PUBLISHED (gated)"]
     end
 
     C7 == "image pushed by digest" ==> GHCR[("GHCR<br/>ghcr.io/…@sha256:…<br/>+ provenance + SBOM attestations")]
@@ -175,15 +175,17 @@ The load-bearing features:
 
 ## What every regulated Release carries
 
-Each published regulated Release is the inspector-facing record. The **image
-itself lives in GHCR** (referenced by digest), not as a Release asset; the
-evidence below is attached to or recorded on the Release.
+Each published regulated Release is the inspector-facing record. A repo ships
+**one or more component images** (e.g. a Blazor host *and* an F# API); each is
+listed by digest, attested, and SBOM'd independently, and the agent deploys the
+set atomically. The **images live in GHCR** (referenced by digest), not as
+Release assets; the evidence below is attached to or recorded on the Release.
 
 | Artifact | What it is | Clause it answers |
 | --- | --- | --- |
-| **Image digest** (`ghcr.io/…@sha256:…`) | The exact, immutable artifact that runs | ICH E6(R3) §4.3.4 (validated state is the thing deployed); ALCOA+ *Original* |
-| **Build provenance attestation** | Keyless, OIDC-bound, transparency-logged proof the image was built by the release workflow | ICH E6(R3) §4.3.5 (controlled release); ALCOA+ *Attributable* |
-| **SBOM + its attestation** | CycloneDX bill of materials, signed | Cyber Essentials / supply-chain; dependency vulnerability posture |
+| **Image digest(s)** (`ghcr.io/…@sha256:…`, one per component) | The exact, immutable artifact(s) that run | ICH E6(R3) §4.3.4 (validated state is the thing deployed); ALCOA+ *Original* |
+| **Build provenance attestation** (per image) | Keyless, OIDC-bound, transparency-logged proof each image was built by the release workflow | ICH E6(R3) §4.3.5 (controlled release); ALCOA+ *Attributable* |
+| **SBOM + its attestation** (per image) | CycloneDX bill of materials, signed, one per image | Cyber Essentials / supply-chain; dependency vulnerability posture |
 | **Validation report** | CtQ → URS → V&V → acceptance → QA summary for the milestone | ICH E6(R3) §4.3.4 (validation evidence) |
 | **CtQ traceability matrix** | CtQ factor (FRM129) ref + tier → Risk → Requirement → `.feature` → acceptance/QA approver, read from `.compliance.yml` | ICH E6(R3) Principle 6 (CtQ); ALCOA+ *Complete* |
 | **`SHA256SUMS`** | Checksums over the attached file assets | ALCOA+ *Accurate*, tamper evidence |
