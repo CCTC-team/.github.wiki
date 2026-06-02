@@ -11,10 +11,10 @@
 
 ## The question
 
-The [[Release-Process|target release process]] and the
+The [[Release-Process|release process]] and the
 [[Release-Build-Contract|build-target contract]] both assume **one repo →
-one build → one artifact → one Release**. Real systems often span several
-repos. The motivating example:
+one build → one container image → one Release**. Real systems often span
+several repos. The motivating example:
 
 - **`ui`** — the front end (deployable)
 - **`api`** — the back end (deployable)
@@ -37,45 +37,45 @@ release process work when the code is split like this?
 
 ## What multi-repo breaks in the current single-repo assumptions
 
-1. **"Build once, promote the same digest" survives per component — but the
-   *unit of release* changes.** Each component is still built once and
-   attested. What is no longer single is *the release*: it becomes a **set**
-   — `ui@digest` + `api@digest` + `dto@version/digest` — versioned,
-   validated, authorised, and published **together**. The "released digest"
-   becomes a **release manifest / bill-of-materials pinning every
-   component's exact digest**.
+1. **"Same bytes, pulled by digest" survives per component — but the *unit of
+   release* changes.** Each component is still built and signed **once** in CI,
+   pushed to GHCR by digest, and attested. What is no longer single is *the
+   release*: it becomes a **set** — `ui@digest` + `api@digest` +
+   `dto@version/digest` — versioned, validated, authorised, and published
+   **together**. The "released digest" becomes a **release manifest /
+   bill-of-materials pinning every component's exact image digest**.
 2. **PQ is inherently integrated-system level, not per-repo.** Performance
    Qualification qualifies the *system performing as intended* — `ui`+`api`+
    `dto` running together. Unit/contract tests per repo are necessary but
-   qualify nothing on their own; the PQ gate and the e-signature must be
-   against the **assembled deployment of a specific combination of
-   versions**.
+   qualify nothing on their own; the PQ at the `production` Environment gate and
+   the e-signature of record must be against the **assembled deployment of a
+   specific combination of image digests**.
 3. **Change control and traceability must cross repo boundaries.** One
    requirement (e.g. REQ-024) may be implemented across all three repos, so
    the traceability matrix can no longer be milestone-within-one-repo. And
    critically: **a change to the shared `dto` is a change to the validated
    state of every consumer** — bump `dto` and you may have invalidated `ui`
    and `api`.
-4. **The diamond / pinning problem.** Build-once means the bytes validated
-   are the bytes shipped, so `api` and `ui` must be built against an *exact*
-   `dto` digest, and the system release pins all three. Changing `dto` ⇒
+4. **The diamond / pinning problem.** Same-bytes-by-digest means the bytes
+   validated are the bytes shipped, so `api` and `ui` must be built against an
+   *exact* `dto` digest, and the system release pins all three. Changing `dto` ⇒
    rebuild + re-validate the affected consumers ⇒ a new system release. The
    pinned manifest is what makes change-impact analysis tractable.
 
 ## The core reframe
 
-> The heavyweight regulatory steps — **integrated PQ, the electronic
-> authorisation, and the durable system Release** — move *up* to an
-> integrated/orchestrating level. Each component repo still does build-once
-> + lint/test + SBOM + provenance attestation, but a **library/component
-> release is lighter** than a **deployable-system release**.
+> The heavyweight regulatory steps — **integrated PQ, the production
+> Environment authorisation, and the durable system Release** — move *up* to an
+> integrated/orchestrating level. Each component repo still does build-once +
+> sign + push-by-digest + test + SBOM + provenance attestation, but a
+> **library/component release is lighter** than a **deployable-system release**.
 
 `dto` is consumed, not deployed: it produces an attested, SBOM'd, versioned
 package and is *qualified in context* when the system that uses it is PQ'd —
-it does not need its own PQ + e-signature + production deploy. This exposes a
-notion the current contract lacks: **repo role — deployable service vs
-publishable library** (a library has `push` to a registry, not
-`deploy:production`).
+it does not need its own PQ + production authorisation + agent deploy. This
+exposes a notion the current contract lacks: **repo role — deployable service
+vs publishable library** (a library has `publish:registry` to a package
+registry, not an image the agent deploys).
 
 ## A fourth repo of a different kind — a shared, deployable supporting service
 
@@ -87,9 +87,9 @@ than `dto` did. The reframe above split repos into two roles — deployable
 *service* vs publishable *library*. The file service fits **neither**, and
 forces a **third role**.
 
-| Role | Coupling | Build-once + attest + SBOM | Own PQ + e-sig + Release | Appears in a system's BOM as… |
-|---|---|---|---|---|
-| Deployable service (`ui`, `api`) | runtime, **owned by one system** | yes | yes — *inside the system's integrated PQ* | a built component (pinned digest) |
+| Role | Coupling | Build-once + sign + push-by-digest + attest + SBOM | Own PQ + production authorisation + Release | Appears in a system's BOM as… |
+| --- | --- | --- | --- | --- |
+| Deployable service (`ui`, `api`) | runtime, **owned by one system** | yes | yes — *inside the system's integrated PQ* | a built component (pinned image digest) |
 | Publishable library (`dto`) | **build-time**, linked into consumers | yes | no — *qualified in context of its consumer* | a built component (pinned version/digest) |
 | **Shared supporting service (`files`)** | **runtime, owned by no one system; consumed by many** | yes | **yes — standalone, on its own lifecycle** | an **external pinned dependency** (API version/contract + qualified endpoint), **not** a built component |
 
@@ -97,12 +97,12 @@ forces a **third role**.
 
 1. **It runs the *single-repo* process unchanged — for itself.** Because it is
    a standalone deployable with its own users, the existing [[Release-Process]]
-   applies to it **directly**: build-once → RC/PQ env → integrated PQ *of the
-   file service* → Environment-gated e-signature → durable Release. It does
-   **not** fold into this app's release train as a built component the way
-   `dto` does. The multi-repo orchestration question (topologies A/B/C below)
-   is about composing **one** system; the file service sits **outside** any one
-   train.
+   applies to it **directly**: build + sign the image once in CI → push to GHCR
+   by digest → `production` Environment authorisation of the file service →
+   on-server agent verifies and pulls the digest → durable Release. It does
+   **not** fold into this app's release train as a built component the way `dto`
+   does. The multi-repo orchestration question (topologies A/B/C below) is about
+   composing **one** system; the file service sits **outside** any one train.
 
 2. **"Qualified in context" does not rescue you here.** `dto` needs no PQ of
    its own because PQ-ing its consumer exercises it. A shared service is
@@ -111,12 +111,12 @@ forces a **third role**.
    **separately** integration-qualify against a **pinned version/API contract**
    of it. Two PQ obligations, not one: the service's own, and the seam.
 
-3. **The dependency is pinned by API version/contract, not a baked-in build
+3. **The dependency is pinned by API version/contract, not a baked-in image
    digest.** `dto`'s diamond is resolved at *build* time (the consumer embeds
    an exact `dto` digest, so build-once = ship-once). The file service is
    reached at *runtime* over an interface. The consuming system's composition
    manifest therefore pins a **service version + interface contract** (and
-   records the qualified endpoint/environment), not a byte-for-byte artifact it
+   records the qualified endpoint/environment), not a byte-for-byte image it
    ships. **The validated seam is the contract**, so the contract must itself be
    a versioned, testable artifact.
 
@@ -152,25 +152,26 @@ forces a **third role**.
 ## Three candidate topologies
 
 | | Topology | How it works | Regulatory trade-off |
-|---|---|---|---|
-| **A** | **Monorepo** | `ui`+`api`+`dto` in one repo; the existing single-repo process applies directly — one build (in dependency order), one integrated validation, one milestone across all components, one Release. | **Cleanest story**: one change-control unit, atomic cross-component changes, one traceability surface, one PQ. Cost: coarser build isolation / access control. Worth serious consideration if components are tightly coupled and usually released together. |
-| **B** | **Independent per-repo releases + integration validation at the top** | Each repo releases on its own cadence; `dto` v1.2 → `api` pins it & releases → `ui` pins `api`/`dto` & releases. PQ/authorisation only at the top of the dependency chain. | Simple to operate, but "what exactly is the validated, released system?" is scattered across three Release pages and three milestones — **weaker inspection story**, and easy to run a *combination* in production that was never PQ'd as a set. |
-| **C** | **Orchestrating "release-train" repo** *(matches the "one process" ideal)* | A release/deployment repo declares the **system composition** (which versions of `ui`/`api`/`dto` + dependency order) and runs one pipeline: build each component **once, in dependency order** (build `dto` once, then `api`/`ui` against that one `dto` — not rebuilding `dto` three times); compose & pin the set (the BOM); deploy the set to one RC/PQ env; **one integrated PQ + e-signature gate**; promote the same set to prod; publish **one system Release** pinning every component digest with aggregated evidence. | Delivers "one process builds all dependent parts" **while preserving build-once**. More moving parts (cross-repo orchestration), but the integrated PQ + single authorisation + single system Release is the strong inspection story. |
+| --- | --- | --- | --- |
+| **A** | **Monorepo** | `ui`+`api`+`dto` in one repo; the existing single-repo process applies directly — one build (in dependency order) producing one image, one integrated validation, one milestone across all components, one Release. | **Cleanest story**: one change-control unit, atomic cross-component changes, one traceability surface, one PQ. Cost: coarser build isolation / access control. Worth serious consideration if components are tightly coupled and usually released together. |
+| **B** | **Independent per-repo releases + integration validation at the top** | Each repo releases its own image on its own cadence; `dto` v1.2 → `api` pins it & releases → `ui` pins `api`/`dto` & releases. PQ/authorisation only at the top of the dependency chain. | Simple to operate, but "what exactly is the validated, released system?" is scattered across three Release pages and three milestones — **weaker inspection story**, and easy to run a *combination* in production that was never PQ'd as a set. |
+| **C** | **Orchestrating "release-train" repo** *(matches the "one process" ideal)* | A release/deployment repo declares the **system composition** (which versions of `ui`/`api`/`dto` + dependency order) and runs one pipeline: build each component **once, in dependency order** (build `dto` once, then `api`/`ui` against that one `dto` — not rebuilding `dto` three times); compose & pin the set of image digests (the BOM); **one integrated PQ + `production` Environment authorisation**; the agent pulls the pinned set by digest; publish **one system Release** pinning every component digest with aggregated evidence. | Delivers "one process builds all dependent parts" **while preserving build-once + pull-by-digest**. More moving parts (cross-repo orchestration), but the integrated PQ + single authorisation + single system Release is the strong inspection story. |
 
 ## How topology C maps onto the documented stages
 
-The *shape* of the pipeline is unchanged (`validate → authorise →
-distribute`, one RC/PQ environment, one Environment-gated e-signature,
-durable Release). Only the *granularity* changes:
+The *shape* of the pipeline is unchanged (CI builds and signs each image once
+and pushes to GHCR by digest; one `production` Environment authorisation; the
+on-server agent verifies and pulls; durable Release). Only the *granularity*
+changes:
 
 | Single-repo ([[Release-Process]] / [[Release-Build-Contract]]) | Multi-repo (orchestrator) |
-|---|---|
-| one `.github/release-targets.yml` | per-component manifests **+ a system-composition manifest** (components, pinned versions, dependency order, role: service/library) |
-| one built digest promoted | a **set of digests** (BOM) promoted as a unit |
+| --- | --- |
+| one `.github/release-targets.yml` | per-component manifests **+ a system-composition manifest** (components, pinned versions/digests, dependency order, role: service/library) |
+| one built image digest pulled | a **set of image digests** (BOM) pulled as a unit |
 | milestone within one repo | a **cross-repo milestone / release train**; traceability matrix spans repos |
 | Release in the repo | a **system Release** in the orchestrator, referencing component Releases/digests |
-| `gh attestation verify` one artifact | verify **each** component's attestation before composing |
-| one Environment gate = the e-signature | one **system-level** Environment gate in the orchestrator (component pushes may be ungated/lighter) |
+| `gh attestation verify` one image | verify **each** component's attestation against the release workflow's identity before composing |
+| one `production` Environment gate = the authorisation | one **system-level** `production` Environment gate in the orchestrator (component publishes may be ungated/lighter) |
 
 ## What the target spec would need to gain (multi-repo / shared-service)
 
@@ -181,18 +182,18 @@ external pin (4)** — a monorepo needs no composition BOM; items (1)–(2) appl
 to apps that adopt an orchestrator (topology B/C):
 
 1. **A system-composition manifest** — the BOM: component repos + pinned
-   versions/digests + dependency order. The multi-repo analogue of the
+   versions/image digests + dependency order. The multi-repo analogue of the
    single `release-targets.yml`.
 2. **Cross-repo milestone + traceability** convention — a requirement set
    that spans repos, and a matrix that aggregates per-repo evidence.
 3. **Repo role in the contract** — deployable-service vs publishable-library,
-   so a library is not forced to declare `deploy:production`/PQ it does not
-   have, and PQ + the e-signature land at the integrated level.
+   so a library is not forced to declare an `image`/agent deploy it does not
+   have, and PQ + the production authorisation land at the integrated level.
 4. **A shared-service role + external runtime-dependency pinning.** Beyond
    service-vs-library, a **third role** for a **deployable service shared
    across independent systems**, plus a way for a system's composition manifest
    to pin an **external** dependency by **version/API contract + qualified
-   endpoint** (not a bundled build digest) and to record that the service
+   endpoint** (not a bundled image digest) and to record that the service
    carries its **own** Release and PQ. With it comes a convention for the
    **interface contract** as a versioned, testable artifact — the validated
    seam between an app and the shared service.
@@ -201,7 +202,7 @@ to apps that adopt an orchestrator (topology B/C):
 
 **The default — and the simple case — is one repo, many projects, one
 release.** Most apps live here: a single repository containing several
-projects builds and releases as one unit, and the single-repo
+projects builds and releases as one image and one Release, and the single-repo
 [[Release-Process]] applies unchanged. Splitting into multiple repos is the
 *exception*, taken only when a boundary genuinely demands it.
 
@@ -211,20 +212,22 @@ For the worked example on this page the split is:
   **topology A**). `dto` is an **internal** project referenced by `ui` and
   `api` via a project reference — *qualified in context*, **not** separately
   released or published. `ui` and `api` are the deployable projects. One build
-  in dependency order, one integrated PQ, one Environment-gated e-signature,
-  one system Release. **No orchestrator, no cross-repo BOM, no standalone
-  `dto` release.** (If a real *external* consumer of `api` ever appears,
-  publishing `dto` — or better, an OpenAPI contract — is a *distribution*
-  decision taken then; it does not require pulling `dto` back into its own
-  repo, because it is already an isolated project.)
+  in dependency order producing the deployable image(s), one integrated PQ, one
+  `production` Environment authorisation, one system Release whose agent
+  deploys the pinned digest(s). **No orchestrator, no cross-repo BOM, no
+  standalone `dto` release.** (If a real *external* consumer of `api` ever
+  appears, publishing `dto` — or better, an OpenAPI contract — is a
+  *distribution* decision taken then; it does not require pulling `dto` back
+  into its own repo, because it is already an isolated project.)
 - **`files` → its own repo** — the **shared supporting-service** role. It
-  runs the single-repo process *for itself* (build-once → RC/PQ env →
-  integrated PQ of the file service → e-signature → durable Release) and is
-  consumed at **runtime**. Each consuming app pins it as an **external
-  dependency by version + interface contract** and integration-qualifies
-  against that pin. Its own `regulatory_tier` is set by the data it holds (a
-  document system of record) and floored by the highest tier among its
-  consumers — see [[Regulatory-Tier-Questionnaire]].
+  runs the single-repo process *for itself* (build + sign the image once in CI
+  → push to GHCR by digest → integrated PQ of the file service → `production`
+  Environment authorisation → on-server agent verifies and pulls the digest →
+  durable Release) and is consumed at **runtime**. Each consuming app pins it as
+  an **external dependency by version + interface contract** and
+  integration-qualifies against that pin. Its own `regulatory_tier` is set by
+  the data it holds (a document system of record) and floored by the highest
+  tier among its consumers — see [[Regulatory-Tier-Questionnaire]].
 
 **Net:** the only genuine cross-repo boundary is **app ↔ `files`**, handled by
 the shared-service role plus an external version/contract pin — *not* by a

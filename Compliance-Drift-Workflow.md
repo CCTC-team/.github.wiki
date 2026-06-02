@@ -24,6 +24,11 @@ squash strategy that preserves an inspectable record.
    `gxp-traceability.yml@main` (see [[GxP-Traceability-Gate]])
 7. `.github/workflows/project-card-promote.yml` — caller pointing at
    `project-card-promote.yml@main` (see [[Project-Board-Enforcement]])
+8. `.github/release.yml` — release-notes auto-categorisation config
+9. `.github/workflows/release.yml` — release caller pointing at
+   `release.yml@main` (see [[Release-Process]])
+10. `.github/release-targets.yml` — build-target manifest, stubbed from
+    the worked example and TODO-flagged (see [[Release-Build-Contract]])
 
 How drift treats each:
 
@@ -36,6 +41,9 @@ How drift treats each:
 | 5 | `CONTRIBUTING-regulated.md` | **Canonical** — overwritten on every run |
 | 6 | `gxp-traceability.yml` caller | **Stubbed when missing**, never overwritten — preserves a repo's flip to `active` |
 | 7 | `project-card-promote.yml` caller | **Stubbed when missing**, never overwritten — repo may customise inputs. Reads `vars.LIFECYCLE_PROJECT_NUMBER` and no-ops if unset (which is the safe default for repos not yet mapped to a board). |
+| 8 | `.github/release.yml` notes config | **Stubbed when missing**, never overwritten — repos tune their changelog categories |
+| 9 | `release.yml` caller | **Stubbed when missing**, never overwritten — repos tune `enforcement`/`environment` locally |
+| 10 | `release-targets.yml` manifest | **Stubbed when missing** from the worked example, never overwritten — TODO-flagged for the owner to fill in their build commands and image refs |
 
 ## Triggers
 
@@ -90,6 +98,9 @@ files exist in the workflow's checkout of this repo:
 - `templates/compliance/caller-workflow.yml`
 - `templates/compliance/gxp-traceability-caller.yml`
 - `templates/compliance/project-card-promote-caller.yml`
+- `templates/compliance/release.yml`
+- `templates/compliance/release-caller.yml`
+- `templates/compliance/release-targets.yml.example`
 - `templates/compliance/README-banner.md`
 - `templates/compliance/CONTRIBUTING-regulated.md`
 

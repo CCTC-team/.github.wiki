@@ -28,8 +28,12 @@ one or more pages for each.
 | GitHub Apps | App tokens that drive the org-wide automation workflows | [[GitHub-Apps]] |
 
 An eighth subsystem — release governance ([[Release-Process]],
-[[Release-Build-Contract]]) — is in design and not yet wired into the
-repo; its pages describe the target state.
+[[Release-Build-Contract]]) — is now implemented in this repo: the
+reusable `release.yml` workflow, the tool-agnostic build-target contract
+and manifest schema, the hardened `Released` board gate, and the
+tag-immutability ruleset. The on-server pull-agent that consumes a
+published Release is specified on those pages but lives in a separate
+server-structure repo and is not yet built.
 
 ## If you are a…
 
@@ -49,8 +53,7 @@ repo; its pages describe the target state.
   [[Compliance-Framework]], [[Regulatory-Tier-Questionnaire]],
   [[Compliance-Schema]], [[GxP-Traceability-Gate]],
   [[Validation-Project-Template]], [[Project-Board-Enforcement]],
-  [[Release-Process]] and [[Release-Build-Contract]]
-  *(targets — being implemented)*,
+  [[Release-Process]] and [[Release-Build-Contract]],
   [[Branch-Protection-Rulesets]] and [[ALCOA-and-Signed-Commits]] in
   that order.
 
@@ -73,6 +76,7 @@ repo; its pages describe the target state.
 ├── SECURITY.md                     — org-wide vulnerability reporting
 ├── labels.json                     — canonical label set
 ├── compliance.schema.json          — JSON Schema for .compliance.yml
+├── release-targets.schema.json      — JSON Schema for .github/release-targets.yml
 ├── profile/
 │   └── README.md                   — rendered on the org's GitHub home page
 ├── .github/
@@ -84,19 +88,24 @@ repo; its pages describe the target state.
 │   └── workflows/                  — sync-labels, sync-property-topics,
 │                                     compliance-check, compliance-drift,
 │                                     gxp-traceability, project-enforcement,
-│                                     project-card-promote, project-audit
+│                                     project-card-promote, project-audit,
+│                                     release
 ├── scripts/                        — sync-labels.sh, sync-property-topics.sh,
 │   │                                 compliance-drift.sh
-│   └── project_enforcement/        — Python package: snapshot/diff, state
-│                                     machine, preconditions, drift checks,
-│                                     audit, PR promoter decision logic
+│   ├── project_enforcement/        — Python package: snapshot/diff, state
+│   │                                 machine, preconditions, drift checks,
+│   │                                 audit, PR promoter decision logic
+│   └── release/                    — Python package: build-target contract
+│                                     checker, manifest accessors, release-notes
+│                                     + SBOM-scan tooling
 ├── rulesets/                       — JSON definitions of org-level rulesets
 ├── templates/compliance/           — files pushed into regulated repos
 │                                     (.compliance.yml stub, README banner,
 │                                     CONTRIBUTING-regulated.md, caller
 │                                     workflows for compliance-check,
-│                                     gxp-traceability, and
-│                                     project-card-promote)
+│                                     gxp-traceability, project-card-promote
+│                                     and release, release-notes config,
+│                                     release-targets manifest)
 └── docs/                           — narrative documentation (rationale, setup)
 ```
 

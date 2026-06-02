@@ -38,21 +38,26 @@ All four are optional with sensible defaults:
 | `schema_path` | `.github/compliance.schema.json` | The repo keeps the schema somewhere non-standard |
 | `compliance_path` | `.compliance.yml` | Custom-named metadata file (rare) |
 | `readme_path` | `README.md` | Top-level README is named differently |
-| `supported_schema_versions` | `"1"` | Expanding the set as new schema versions land, or pinning during a migration window |
+| `supported_schema_versions` | `"1"` | Pinning to a narrower set during a future migration window, or expanding it as new schema versions land |
+| `contract_enforcement` | `"evaluate"` | `active` to **fail** the check on a build-target contract violation; `evaluate` only warns |
+| `tooling_ref` | `"main"` | Pin the `CCTC-team/.github` ref the contract checker is loaded from |
 
 `supported_schema_versions` takes a **comma-separated** list. The
-current default accepts a single version, `1`, which already includes
-the optional `validated_paths` / `exempt_paths` fields used by the
-[[GxP-Traceability-Gate]] and the `ctq_factors` / `governing_documents`
-anchors required for `gcp-critical`. See the
-schema-evolution ritual in [[Compliance-Framework]].
+current default accepts version `1` only — the schema is a single
+initial version 1 that already includes `validated_paths` /
+`exempt_paths` (used by the [[GxP-Traceability-Gate]]) and the
+`ctq_factors` / `governing_documents` anchors required for
+`gcp-critical`. See the schema-evolution ritual in
+[[Compliance-Framework]].
 
 ## What the validator runs
 
 The `validate` job runs on `ubuntu-latest` with
-`permissions: contents: read` and walks through seven checks in order
-after the initial `actions/checkout@v6` step (the last check runs
-`if: always()` to surface the metadata regardless of outcome):
+`permissions: contents: read` and walks through eight checks in order
+after two `actions/checkout@v6` steps — the caller repo, plus
+`CCTC-team/.github` (at `tooling_ref`, into `_release-tooling`) so the
+build-target contract checker is importable. The last check runs
+`if: always()` to surface the metadata regardless of outcome:
 
 ### 1. Required files present
 
@@ -124,7 +129,23 @@ Success message:
 
 > `Compliance metadata reviewed YYYY-MM-DD (N days ago, cadence M months).`
 
-### 7. Surface compliance summary
+### 7. Build-target contract
+
+For regulated repos (`regulatory_tier != none`), loads the
+release-targets manifest (`release_targets_path`, default
+`.github/release-targets.yml`) and runs the contract checker
+(`scripts/release/contract.py` from the `_release-tooling` checkout)
+to confirm every **mandatory** target for the tier is declared —
+`tag`, `validation-docs`, `sbom`, `build`, `package`, and the rest (see
+[[Release-Build-Contract]]). A missing manifest, a missing mandatory
+target, or an unknown target name is flagged.
+
+Gated by `contract_enforcement`: `evaluate` emits `::warning::` and
+continues; `active` emits `::error::` and fails the job. This graduates
+evaluate→active independently of the schema validation above, which
+always hard-fails. `regulatory_tier: none` skips the check entirely.
+
+### 8. Surface compliance summary
 
 Always runs (`if: always()`). Appends the full `.compliance.yml`
 contents to `$GITHUB_STEP_SUMMARY` under a heading and a YAML

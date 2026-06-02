@@ -108,7 +108,7 @@ so each can graduate from `evaluate` to `active` independently.
 | `V&V tests pass` | Linked PR's overall status-check rollup (`statusCheckRollup.state`) is `SUCCESS` on the latest head; `Feature link:` URL resolves (HEAD 200) to a `.feature` path on the source repo's default branch |
 | `User acceptance` | Both `User acceptance checklist:` boxes ticked in the issue body; `Acceptance Approver` set, is a valid GitHub user, ≠ issue author and ≠ any PR commit author. (Feature-level acceptance in a dev/test environment — **not** the formal PQ, which is the release-gate sign-off on the built RC; see [[Release-Process]].) |
 | `QA approved` | Both `QA review checklist:` boxes ticked; `QA Approver` set, is a valid GitHub user, and ≠ {issue author, PR commit authors, `Acceptance Approver`}; `QA Signoff Date` set, not in future, ≥ `Acceptance Signoff Date`; `Deviation Ref` non-empty if any linked-PR check-run ever ended in `FAILURE` / `TIMED_OUT` / `CANCELLED` / `ACTION_REQUIRED` / `STARTUP_FAILURE` and the check-run name's segments include one of the tracked tokens (see note below) |
-| `Released` | Linked PR merged into the source repo's default branch; release tag/draft referencing the merge SHA exists |
+| `Released` | Linked PR merged into the source repo's default branch; a **published** GitHub Release whose tag resolves (via the tag ref, not `target_commitish`) to the merge SHA exists **and carries the validation report** as an asset. A bare tag or a draft release does **not** satisfy it; an optional config flag (`require_release_attestation`, default off) additionally requires a verifiable provenance attestation. See [[Release-Process]]. |
 
 **How the Deviation Ref check-run match works.** The tracked tokens are
 `gxp-traceability`, `compliance`, and `gate`. A check-run counts only
@@ -180,7 +180,9 @@ For every card on every project listed in `project-enforcement.yml`:
   `Acceptance Signoff Date`, `QA Approver`, `QA Signoff Date` must be
   set; three distinct identities across {issue author, Acceptance
   Approver, QA Approver}.
-- At `Released`: a linked merged PR exists.
+- At `Released`: a linked merged PR exists, and a published Release
+  carrying the validation report references the merge SHA (a bare tag is
+  not enough — see the precondition table above and [[Release-Process]]).
 - At `User acceptance` or later: every item in the issue body's
   `User acceptance checklist:` is ticked. Same for the
   `QA review checklist:` at `QA approved` / `Released`.

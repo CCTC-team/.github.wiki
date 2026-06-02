@@ -17,9 +17,9 @@ This page is the orientation; details split across:
 - [[GxP-Traceability-Gate]] — the reusable PR gate enforcing per-change traceability
 - [[Validation-Project-Template]] — the org-level Projects v2 template every regulated repo copies
 - [[Project-Board-Enforcement]] — the polling subsystem that holds the lifecycle board to its own rules
-- [[Release-Process]] *(target)* — the end-state release process: validate→authorise→distribute, build-once, durable inspectable Releases
-- [[Release-Build-Contract]] *(target)* — the tool-agnostic build-target contract every regulated repo's build plugs into
-- [[Release-Multi-Repo]] *(open question)* — how releasing a system spanning several repos (UI + API + shared package) would work; retained context, not yet decided
+- [[Release-Process]] — the release process: validate→authorise→distribute, build-once, durable inspectable Releases (implemented in this repo; the on-server pull-agent it describes is not yet built)
+- [[Release-Build-Contract]] — the tool-agnostic build-target contract every regulated repo's build plugs into
+- [[Release-Multi-Repo]] — how releasing a system spanning several repos (UI + API + shared package) works; decided for the worked example (one monorepo plus a shared-service repo), with the release-train orchestrator topologies retained as discussion
 - [[Branch-Protection-Rulesets]] — how the same property gates merging
 - [[ALCOA-and-Signed-Commits]] — why signed commits sit across all regulated repos
 
@@ -190,11 +190,14 @@ which versions it accepts. The migration ritual for a breaking change:
 4. Once every repo is migrated, drop the old version from
    `supported_schema_versions` to retire it.
 
-The validator currently accepts a single version, **`1`** (default
-`"1"`). Version 1 already includes the optional `validated_paths` /
-`exempt_paths` fields that drive the [[GxP-Traceability-Gate]] and the
-`ctq_factors` / `governing_documents` anchors required for
-`gcp-critical` (see [[Compliance-Schema]]).
+The validator currently accepts **version `1` only** (default `"1"`).
+The schema is a **single initial version 1** that already includes
+`validated_paths` / `exempt_paths` (the per-repo scope the
+[[GxP-Traceability-Gate]] reads) and the `ctq_factors` /
+`governing_documents` anchors required for `gcp-critical` (see
+[[Compliance-Schema]]). The ritual above describes how a *future*
+breaking change would be rolled out; an earlier `1`/`2`/`3` split was
+collapsed back into version 1, so there is no v2 or v3 to migrate from.
 
 ## What this framework deliberately is not
 

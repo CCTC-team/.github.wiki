@@ -6,11 +6,12 @@ per-repo branch protection rules. Strictness is driven by
 regulatory bucket — not a parallel ad-hoc classification — decides what
 applies.
 
-There are **three** rulesets in total: a baseline (live in `active`
-across all repos) and two category-specific ones keyed off
-`regulatory_tier`. The two category rulesets are checked in under
-`rulesets/` and currently run in `enforcement: evaluate` (log-only);
-see "Flipping a ruleset from evaluate to active" below.
+There are **four** rulesets in total: a baseline (live in `active`
+across all repos), two category-specific branch rulesets keyed off
+`regulatory_tier`, and a `target: tag` ruleset that makes published
+version tags immutable. The three non-baseline rulesets are checked in
+under `rulesets/` and currently run in `enforcement: evaluate`
+(log-only); see "Flipping a ruleset from evaluate to active" below.
 
 ## Baseline ruleset (all repos)
 
@@ -121,6 +122,39 @@ record should accompany each one.
 A **clean Insights window** on `Organization → Settings → Rules →
 Insights` — no violations being logged in evaluate mode.
 
+## Ruleset C — `cctc-tag-immutability`
+
+JSON: [`rulesets/cctc-tag-immutability.json`](https://github.com/CCTC-team/.github/blob/main/rulesets/cctc-tag-immutability.json)
+
+A separate **`target: tag`** ruleset (not part of the branch rulesets
+above), introduced with the release pipeline (see [[Release-Process]]).
+
+- **Scope:** all regulated repos (`regulatory_tier in [gcp-critical,
+  gcp-supporting, data-protection]`)
+- **Target refs:** `refs/tags/v*`
+- **Mode:** `evaluate` (log-only)
+- **Bypass actors:** none (`bypass_actors: []`)
+
+Rules:
+
+| Rule | Setting | Why |
+| --- | --- | --- |
+| Block tag deletion | `deletion` | A published version tag is a release record — it must not vanish |
+| Block tag force-update | `non_fast_forward` | A `v*` tag can never be moved or re-pointed, matching the immutability of the released image digest |
+
+**Zero bypass actors** — a released version tag is immutable, full
+stop. This is the inspection-resilience payoff of the release pipeline:
+the signed `v*` tag, the published GitHub Release, and the GHCR image
+digest are all fixed and mutually consistent. The release workflow
+additionally refuses to publish an *unsigned* tag, and the `tag` build
+target must use `git tag -s` (see [[Release-Build-Contract]]).
+
+### Preconditions for flipping Ruleset C to active
+
+A **clean Insights window** in evaluate mode. Until flipped to `active`,
+tag immutability is documented intent, not an enforced control — a tag
+could still be moved or deleted.
+
 ## Ruleset for `regulatory_tier == none`
 
 There is no category-specific ruleset for `none`. Baseline only:
@@ -145,6 +179,9 @@ gh api -X POST /orgs/CCTC-team/rulesets \
 
 gh api -X POST /orgs/CCTC-team/rulesets \
   --input rulesets/cctc-gcp-critical.json
+
+gh api -X POST /orgs/CCTC-team/rulesets \
+  --input rulesets/cctc-tag-immutability.json
 ```
 
 ### Verifying a ruleset is live

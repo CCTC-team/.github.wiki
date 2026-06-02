@@ -45,12 +45,19 @@ validation.
 
 ### `schema_version` (integer ≥ 1)
 
-The schema version this YAML targets. The validator workflow declares
-which versions it accepts via the `supported_schema_versions` input —
-currently `"1"`. Version 1 is the single initial schema; it already
-includes `validated_paths` / `exempt_paths` and the `ctq_factors` /
-`governing_documents` anchors. See the schema-evolution ritual in
-[[Compliance-Framework]] for how a future version would be introduced.
+The schema version this YAML targets. The schema is a **single initial
+version, `1`** — it already includes `validated_paths` / `exempt_paths`
+and `ctq_factors` / `governing_documents`. The validator workflow
+declares which versions it accepts via the `supported_schema_versions`
+input — currently `"1"`. A version bump is reserved for a future
+**breaking** change; the schema-evolution ritual is in
+[[Compliance-Framework]].
+
+> **Note for older docs.** Earlier drafts described a `1` → `2` → `3`
+> migration that introduced path scoping at v2 and the CtQ/QMS anchors at
+> v3. That history was **collapsed into a single version 1**; there is no
+> v2 or v3. If you see `schema_version: 2` or `3` referenced anywhere,
+> treat it as stale.
 
 ### `regulatory_tier` (enum)
 
@@ -227,6 +234,16 @@ Use sparingly. Every entry weakens the gate; an inspector reading
 your `.compliance.yml` should be able to see why each one is there.
 Record the rationale in the repo's QMS for any non-obvious exemption.
 
+### `release_targets_path` (string, optional)
+
+Path to this repo's release-targets manifest — the binding between the
+canonical build-target contract and this repo's actual build commands
+(schema: [`release-targets.schema.json`](https://github.com/CCTC-team/.github/blob/main/release-targets.schema.json),
+see [[Release-Build-Contract]]). Optional; the release workflow and the
+[[Compliance-Check-Workflow]]'s contract check default to
+`.github/release-targets.yml` when it is omitted. Override only if the
+manifest lives elsewhere.
+
 ### `ctq_factors` (array, minItems 1, required for gcp-critical)
 
 The Critical-to-Quality factors (CCTU/FRM129) this system supports or
@@ -244,7 +261,7 @@ trace **CtQ factor → risk → requirement → V&V**. Each item is an object:
   two of the board's three `Critical-to-Quality` options.
 - **`notes`** (string, optional) — rationale or scoping detail.
 
-Required for `gcp-critical`; optional otherwise.
+Required for `gcp-critical`; optional for every other tier.
 
 ### `governing_documents` (array, minItems 1, required for gcp-critical)
 
@@ -260,7 +277,7 @@ pull. Each item is an object:
 - **`role`** (enum, required) — one of `risk-assessment`,
   `ctq-identification`, `csv`, `monitoring`, `change-control`, `other`.
 
-Required for `gcp-critical`; optional otherwise.
+Required for `gcp-critical`; optional for every other tier.
 
 ## Worked example
 
@@ -273,8 +290,9 @@ file is inspector-defensible — the stub just gets the structure right.
 
 Key choices in the example, worth mirroring:
 
-- `schema_version: 1` — the current version; the `ctq_factors` and
-  `governing_documents` blocks below are present and required.
+- `schema_version: 1` — the single current version; the `ctq_factors`
+  and `governing_documents` blocks are present and required for
+  `gcp-critical`.
 - All six `regulatory_pillars` listed, with `out-of-scope` ones
   carrying a notes line.
 - `gamp_category: 5` — most CCTC repos are custom code.

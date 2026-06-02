@@ -14,9 +14,9 @@
   - [[GxP-Traceability-Gate]]
   - [[Validation-Project-Template]]
   - [[Project-Board-Enforcement]]
-  - [[Release-Process]] *(target)*
-  - [[Release-Build-Contract]] *(target)*
-  - [[Release-Multi-Repo]] *(open question)*
+  - [[Release-Process]]
+  - [[Release-Build-Contract]]
+  - [[Release-Multi-Repo]]
 - [[Branch-Protection-Rulesets]]
 - [[ALCOA-and-Signed-Commits]]
 - [[GitHub-Apps]]

@@ -1,168 +1,158 @@
 # Release build-target contract
 
-> **Status: target design, being implemented.** This is the specification a
-> regulated repo's build is brought into line with so it can plug into the
-> [[Release-Process|release pipeline]]. See that page for the process this
-> contract serves and the guarantees it delivers.
+> This page mirrors the canonical, tool-agnostic specification owned by the
+> `claude-org` guidance repo:
+> [`rules/guides/build-and-release.md`](https://github.com/CCTC-team/claude-org/blob/main/rules/guides/build-and-release.md).
+> That guide is authoritative; this page is the wiki orientation and tracks it.
+> See [[Release-Process]] for the process this contract serves.
 
-The release pipeline is written **once** for all repos and must work
-regardless of build tool (FAKE, MSBuild, Cake, npm, Make…). It can only do
-that if every repo's build exposes the **same set of logical capabilities**
-under a known binding. This page defines that contract: *what* every build
-must be able to do, not *how*. The canonical, tool-agnostic specification is
-owned by the `claude-org` guidance repo; this page is the orientation.
+The release pipeline is written **once** for all repos and must work regardless
+of build tool (FAKE, MSBuild, Cake, npm, Make…). It can only do that if every
+repo's build exposes the **same set of logical build targets** under a known
+binding. The targets are an *obligation*, not an implementation: each one names a
+responsibility and a required output. **How** a repo satisfies them is entirely
+free.
 
-## Why a contract rather than a script
+Fixing the *logical* targets while leaving the *tooling* free is threefold:
 
-A repo's build tool, target names, and paths are repo-specific. Hardcoding
-any of them into the shared workflow would couple it to one repo. Instead:
+- The org's release automation can be written **once** against the target names
+  and drive any repo, regardless of build tool.
+- A repo that changes build tool keeps the same contract — only its invocation
+  changes.
+- An inspector gets a uniform story: *every regulated system is built,
+  validated, and released the same way*, whatever language it is written in.
 
-- The **contract** names a fixed set of *logical* targets, each with a
-  defined responsibility and declared outputs.
-- A per-repo **manifest** (`.github/release-targets.yml`) declares how to
-  invoke each target (the command) and where its outputs land (globs), plus
-  the env var the build honours to pin the version.
-- The reusable workflow reads the manifest and invokes the declared
-  commands — zero hardcoded paths or commands in the shared workflow.
-
-This lets MSBuild/Cake/npm/Make repos all comply, lets the workflow be
-written once, and gives inspectors a uniform "every regulated system is
-built and released the same way" story.
+The binding between these logical targets and a specific repo's commands lives
+in that repo's **`.github/release-targets.yml` manifest** (schema:
+[`release-targets.schema.json`](https://github.com/CCTC-team/.github/blob/main/release-targets.schema.json)
+in `CCTC-team/.github`). The manifest declares, per target, the command to run
+and where its outputs land. Nothing about a repo's paths or tools is hardcoded
+into the org automation.
 
 ## The canonical targets
 
 | Target | Responsibility | Required output | Scope |
 | --- | --- | --- | --- |
-| `clean` | Remove prior build outputs; re-run-safe | — | all |
-| `restore` | Restore pinned deps in locked/verified mode; fail on lockfile drift or hash mismatch | — | all |
-| `build` | Compile in Release config | compiled assemblies | all |
-| `lint` | Static analysis / linters / code-quality gate; fail on violation | analysis report | all |
-| `test` | Run automated tests; fail build on failure | test results | all |
-| `docs` | Generate API/user documentation | docs site | all |
-| `version` | Compute/stamp next version; pin-able via env | version string | all |
-| `publish` | Produce deployable artifact(s) | declared artifact path(s) | all |
-| `pack` | Package distributable (nupkg/container/zip) | declared package path(s) | all |
-| `push` | Publish package to the registry | — | all |
-| `deploy:staging` | Deploy to the qualified release-candidate (RC) / PQ environment | — | all |
-| `verify:staging` | Automated smoke/health checks on the RC environment | pass/fail | all |
-| `functional-tests` | E2E/functional suite (staging or deterministic sidecar) | results | all |
-| `tag` | Create a **signed**, annotated version tag on the release commit | `v{ver}` tag | all |
-| `deploy:production` | Deploy to production | — | all |
-| `verify:production` | Automated smoke/health checks on production | pass/fail | all |
-| `migrate` | Apply schema/data migrations for a deploy (forward); declare reversibility | migration log | all (stateful) |
-| `rollback` | Back out a failed release: redeploy the prior released digest + reverse migrations | — | all |
-| `validation-docs` | Generate validation summary report (URS→V&V→PQ→QA traceability) | declared report path | **regulated** |
-| `sbom` | Generate CycloneDX/SPDX SBOM | declared SBOM path | **regulated** |
+| `clean` | Remove prior outputs; safe to re-run | — | all |
+| `restore` | Restore pinned dependencies from the lockfile | — | all |
+| `build` | Compile in **Release** configuration | compiled assemblies | all |
+| `test` | Run the automated test suite; fail on any failure | test results | all |
+| `docs` | Generate API / user documentation | docs site | all |
+| `version` | Compute and stamp the version; **pin-able via an env var** | version string | all |
+| `package` | Produce the distributable — a **container image** for hosted apps, or a nupkg/zip otherwise | image ref **or** package path | all |
+| `publish:registry` | Push the package/image to its registry (GHCR / NuGet) | pushed ref including **digest** | all |
+| `deploy:staging` | Make the staging environment run the new version | — | all |
+| `verify:staging` | Automated smoke / health checks on staging | pass/fail | all |
+| `functional-tests` | E2E / functional suite (staging or sidecar) | results | all |
+| `tag` | Create a **signed** annotated version tag on the release commit | `v{ver}` tag | all |
+| `deploy:production` | Make the production environment run the new version | — | all |
+| `verify:production` | Automated smoke / health checks on production | pass/fail | all |
+| `validation-docs` | Generate the validation summary report (CtQ → URS → V&V → acceptance → QA) | declared report path | **regulated** |
+| `sbom` | Generate a CycloneDX / SPDX software bill of materials | declared SBOM path | **regulated** |
 
-**Scope:** `all` targets are expected of every software repo. `regulated`
-targets (`validation-docs`, `sbom`) are *additionally* mandatory for
-`regulatory_tier != none` repos. `migrate` is **conditionally** mandatory —
-required only for stateful repos (those with a datastore), declared by a
-manifest flag.
+`validation-docs` and `sbom` are **regulated-only** — a non-regulated repo is
+not expected to declare them. Every other target applies to all repos.
 
-### Cross-cutting properties (every target)
+### `version` must be pin-able
 
-Every target must be:
+The `version` target must accept an externally supplied version (via an env var
+the build honours) rather than always computing its own. This lets the release
+pipeline build the *exact* version a tag names, instead of whatever the build
+would otherwise pick. The manifest records the env var name (`version_pin_env`).
 
-- **individually invocable** — runnable on its own, not only as part of a
-  chain;
-- **idempotent / re-run-safe** — safe to run twice;
-- **externally version-pinnable** — honours the pipeline-supplied version so
-  build/pack/push/deploy all stamp the *one* released version;
-- **fail-closed** — a non-zero exit aborts the pipeline.
+### `tag` must be signed ⭐
 
-### Pipeline-native gates (not build targets)
+The `tag` target must create a **signed** annotated tag (`git tag -s`, not `-a`
+or a bare `git tag`). A released version then carries the same cryptographic
+attribution the branch-protection ruleset already requires of commits — and the
+release automation **refuses to publish an unsigned tag**. Provision a signing
+key on whatever runner executes the build.
 
-Some steps in the release sequence are performed by the *workflow* over a
-target's output, so they are **not** in the per-repo manifest and need no
-per-repo command:
+## Who runs which target
 
-- `vuln-scan` and `license-scan` — run over the `sbom` output.
-- `attest` (SLSA build provenance + SBOM attestation), `checksums`
-  (`SHA256SUMS`), and release-notes generation — run over the recorded
-  digest / release metadata.
+The targets split across two actors. This split is the heart of the
+**pull-based deploy model**: the trustworthy image is built **once, in CI**, and
+the production server only **pulls** it.
 
-## Mandatory ordering and build-once / digest promotion
+**CI (a hardened runner with an OIDC identity)** runs the targets that produce
+the released, attested artifact:
 
-The contract fixes not only the target *set* but the *sequence* — the
-pipeline encodes it as a fixed step order:
+- `build`, `package`, `publish:registry` — build and push the image so build
+  provenance attests the image that actually runs.
+- `validation-docs`, `sbom` — produce the regulated evidence attached to the
+  Release.
 
-```
-build → lint → test → sbom → vuln-scan → license-scan → attest →
-validation-docs → deploy:staging (+ migrate) → verify:staging →
-functional-tests → (e-signature gate) → push → deploy:production
-(+ migrate) → verify:production → tag → publish Release
-```
+**The on-server agent** runs the targets that change a running environment:
 
-with a defined backout — `rollback` (redeploy the prior released digest;
-reverse migrations) — on any post-gate verification failure.
+- `deploy:staging` / `deploy:production`, `verify:staging` / `verify:production`.
 
-Two non-negotiable rules:
+The server never builds the artifact it runs. Building on the server would mean
+provenance covers a build bundle rather than the running image, and re-introduces
+non-determinism. **CI builds and signs; the server verifies and pulls by
+digest.**
 
-1. **No distribution step may precede validation, scanning, or
-   authorisation.** `push`, `deploy:production`, tag creation, and Release
-   publish are all post-gate.
-2. **One built artifact (by digest) is promoted to every environment.**
-   `deploy:staging`, `deploy:production`, and `push` all act on that one
-   artifact; the provenance attestation is over its digest. The build must
-   *not* recompile in `pack`/`publish` — they repackage the once-built
-   output.
-
-Distribution targets (`push`, `deploy:production`, `tag`) are
-**pipeline-owned and post-gate** — never run by a standalone local build
-chain. A repo may keep a local convenience chain for dev/test environments,
-but it is **not** a release path.
-
-## The environment model
-
-Three roles, **not** three always-on servers:
-
-| Role | Who writes to it | Purpose |
-| --- | --- | --- |
-| **dev / integration** | developers, nightly CI (out-of-band) | day-to-day dev feedback; *never* a release path |
-| **RC / PQ** | the release pipeline only | the single qualified, production-equivalent release-candidate the PQ assessor reviews; frozen during the gate |
-| **production** | the release pipeline only (post-gate) | live system |
-
-`deploy:staging` / `verify:staging` target the **RC / PQ** environment, not
-a shared dev box. Isolation is enforced **by capability**: the RC and
-production deploy credentials exist only on the pipeline runner (scoped to
-the release Environments), so a developer or nightly build cannot reach them
-even by mistake — there is no manual freeze step to forget.
+> The `publish:registry` target **must export the pushed `sha256` digest** to
+> `$GITHUB_ENV` under the manifest's `image.digest_env`, so the workflow can
+> attest and reference that exact digest. The workflow reads it back, validates
+> it is a real `sha256:…` digest, and attests build provenance + SBOM over it.
 
 ## Per-repo binding — the manifest
 
-Each repo declares `.github/release-targets.yml`:
+Each repo declares `.github/release-targets.yml`
+(template:
+[`templates/compliance/release-targets.yml.example`](https://github.com/CCTC-team/.github/blob/main/templates/compliance/release-targets.yml.example)):
 
-- a `targets` map keyed by the canonical target names, each with a `run`
-  command and optional `outputs` globs;
-- a `version_pin_env` (the env var the build honours to pin the version);
-- a `stateful` flag (drives whether `migrate` is required);
-- ownership markers so distribution targets are flagged `owner: pipeline`;
-- informational `build_tool`.
+- a `targets` map keyed by the **canonical target names only** (an unknown key is
+  rejected by the schema), each with a `run` command and optional `outputs`
+  globs;
+- a `version_pin_env` — the env var the build honours to pin the version;
+- an `image` block (`registry`, `repository`, `digest_env`) for hosted apps that
+  package a container image; omitted for repos whose distributable is a package
+  (nupkg/zip);
+- an informational `build_tool`.
 
-A checker validates the manifest against the contract for the repo's
-`regulatory_tier`: a regulated repo missing `validation-docs`/`sbom`/`tag`/
-`lint`/`rollback`, a stateful repo missing `migrate`, an unknown target
-name, a missing `version_pin_env`, or a distribution target marked
-`owner: build` (self-distribution) is flagged — on every PR via
-[[Compliance-Check-Workflow|compliance-check]], not only at release time.
+The reusable workflow resolves the manifest and runs a **contract check** that
+fails fast if a mandatory target for the repo's `regulatory_tier` is missing or
+unknown — at release time, before anything is built.
 
-## Worked example: CCTC_Components (FAKE)
+## Worked example (example, not normative)
 
-CCTC_Components' FAKE build is **one implementation, not the contract**. Its
-current chain packs, pushes, tags (unsigned), and deploys to production
-*before* it validates and with *no* authorisation gate — the exact inversion
-the release process removes. Bringing it into line means:
+> ⚠️ **The following maps one repo's FAKE build to the contract purely to
+> illustrate.** The target *names*, tools, and paths below are specific to that
+> repo. **Do not treat them as the contract** — the contract is the logical
+> target table above; each repo expresses it however its build works.
 
-- removing `Pack` / `Push` / `Tag version in git` / `Deploy to Production`
-  from the end-to-end chain (they become pipeline-owned, post-gate);
-- making each target individually invocable, idempotent, and version-pinnable
-  via an external env var;
-- exposing `lint`, `migrate` (SQL Server / EF Core + Neo4j, with declared
-  reversibility), and `rollback`;
-- signing the tag (`git tag -s`) on the pipeline runner;
-- authoring `.github/release-targets.yml` mapping every FAKE target to the
-  canonical set.
+`CCTC_Components` drives its release with a FAKE target chain. Mapping its
+targets onto the canonical set:
 
-Each product repo lands these changes as its own PR; the `.github` repo only
+| Canonical target | FAKE target in that repo |
+| --- | --- |
+| `build` | `Build CCTC_Components`, `Build CCTC_Components_UI` |
+| `test` | `Test CCTC_Components` |
+| `docs` | `Run metadata docfx`, `Run build docfx` |
+| `version` | `Update CCTC_Components package version references` |
+| `package` | `Pack CCTC_Components` |
+| `publish:registry` | `Push CCTC_Components package` |
+| `deploy:staging` / `:production` | `Deploy to Staging` / `Deploy to Production` |
+| `verify:staging` / `:production` | `Verify staging boot` / `Verify production boot` |
+| `functional-tests` | the `Functional tests — …` targets |
+| `tag` | `Tag version in git` |
+| `validation-docs` | `Build validation docs` (getval) |
+
+Two gaps that example would need to close to be contract-compliant illustrate
+why the contract is useful:
+
+- Its `Tag version in git` runs `git tag v{ver}` — **unsigned**. The contract
+  requires `git tag -s`.
+- It has no `sbom` target. A regulated repo must add one.
+
+Both are repo-local fixes; the contract is what tells you they are needed. Each
+product repo lands these changes as its own PR; the `.github` repo only
 *documents and enforces* the contract.
+
+## See also
+
+- [[Release-Process]] — the release process this contract serves.
+- [[Release-Multi-Repo]] — how the contract applies when a system spans repos.
+- [[Branch-Protection-Rulesets]] — the signed-commit and tag-immutability
+  rulesets the signed `tag` requirement aligns with.
