@@ -22,13 +22,8 @@ to see on every regulated feature card:
 | **Risk ID** | text | Identifier(s) from the org-level risk register that this requirement addresses |
 | **Requirement ID** | text | Identifier from the URS document |
 | **Test Type** | single-select | IQ / OQ / PQ / combinations / N/A |
-<<<<<<< Updated upstream
-| **Critical-to-Quality** | single-select | Whether the requirement is CTQ for the trial |
-| **Acceptance Approver** | text | End-user representative who signed the feature-level user-acceptance check (the feature meets the URS in a dev/test environment). Must not be the code author or test author. **Not** the formal Performance Qualification — the genuine PQ is the release-gate sign-off on the built release candidate; see [[Release-Process]] |
-=======
 | **Critical-to-Quality** | single-select | The requirement's CtQ tier — `Critical`, `Important`, or `No` (mirrors the CtQ form's three-way classification; legacy `Yes` cards are treated as `Critical`) |
-| **Acceptance Approver** | text | End-user representative who signed off user acceptance against the URS in a development/test environment. Must not be the code author or test author. This is feature-level acceptance, **not** the release-level Performance Qualification |
->>>>>>> Stashed changes
+| **Acceptance Approver** | text | End-user representative who signed the feature-level user-acceptance check (the feature meets the URS in a dev/test environment). Must not be the code author or test author. **Not** the formal Performance Qualification — the genuine PQ is the release-gate sign-off on the built release candidate; see [[Release-Process]] |
 | **Acceptance Signoff Date** | date | When user acceptance was signed off |
 | **QA Approver** | text | Named QA person who approved the validation effort |
 | **QA Signoff Date** | date | When QA signed the feature off (must follow Acceptance Signoff Date) |
