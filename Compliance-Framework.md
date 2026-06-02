@@ -70,9 +70,9 @@ flowchart TD
    validated against [`compliance.schema.json`](https://github.com/CCTC-team/.github/blob/main/compliance.schema.json).
    `regulatory_tier` is restated inside the YAML so the file is
    self-describing, but the org property is the actual driver — the
-   schema requires them to match. From schema v2 the file also
-   declares `validated_paths` / `exempt_paths` for the traceability
-   gate (piece 6).
+   schema requires them to match. The file also declares
+   `validated_paths` / `exempt_paths` for the traceability gate
+   (piece 6).
 
 3. **Org-level rulesets (A and B).** Two JSON definitions in
    [`rulesets/`](https://github.com/CCTC-team/.github/tree/main/rulesets)
@@ -190,12 +190,11 @@ which versions it accepts. The migration ritual for a breaking change:
 4. Once every repo is migrated, drop the old version from
    `supported_schema_versions` to retire it.
 
-The validator currently accepts **versions `1`, `2` and `3`** (default
-`"1,2,3"`). `v2` adds the optional `validated_paths` / `exempt_paths`
-fields that drive the [[GxP-Traceability-Gate]]; `v3` adds the
+The validator currently accepts a single version, **`1`** (default
+`"1"`). Version 1 already includes the optional `validated_paths` /
+`exempt_paths` fields that drive the [[GxP-Traceability-Gate]] and the
 `ctq_factors` / `governing_documents` anchors required for
-`gcp-critical` (see [[Compliance-Schema]]). `v1`/`v2` files keep
-validating until each repo migrates.
+`gcp-critical` (see [[Compliance-Schema]]).
 
 ## What this framework deliberately is not
 

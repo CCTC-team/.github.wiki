@@ -38,13 +38,13 @@ All four are optional with sensible defaults:
 | `schema_path` | `.github/compliance.schema.json` | The repo keeps the schema somewhere non-standard |
 | `compliance_path` | `.compliance.yml` | Custom-named metadata file (rare) |
 | `readme_path` | `README.md` | Top-level README is named differently |
-| `supported_schema_versions` | `"1,2,3"` | Pinning to a narrower set during a migration window, or expanding it as new schema versions land |
+| `supported_schema_versions` | `"1"` | Expanding the set as new schema versions land, or pinning during a migration window |
 
 `supported_schema_versions` takes a **comma-separated** list. The
-current default accepts `1`, `2` and `3` — `v2` adds the optional
-`validated_paths` / `exempt_paths` fields used by the
-[[GxP-Traceability-Gate]]; `v3` adds the `ctq_factors` /
-`governing_documents` anchors required for `gcp-critical`. See the
+current default accepts a single version, `1`, which already includes
+the optional `validated_paths` / `exempt_paths` fields used by the
+[[GxP-Traceability-Gate]] and the `ctq_factors` / `governing_documents`
+anchors required for `gcp-critical`. See the
 schema-evolution ritual in [[Compliance-Framework]].
 
 ## What the validator runs

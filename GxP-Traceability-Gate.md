@@ -24,7 +24,7 @@ For every PR against `main` (or `develop`) in a regulated repo:
 3. **Compute in-scope changes.** Diff `base...head`, then intersect
    with `validated_paths` and subtract `exempt_paths` (both declared
    in `.compliance.yml` — see [[Compliance-Schema]]). If
-   `validated_paths` is absent (older `schema_version: 1` files), the
+   `validated_paths` is absent, the
    gate runs in **strict mode** — every changed file is considered
    in-scope. Absence never silently relaxes the rule.
 4. **No in-scope changes?** Exit success and post a "gate not
@@ -108,7 +108,7 @@ All three are optional with sensible defaults:
 
 ## Path-scope declaration
 
-Schema v2 adds two optional fields to `.compliance.yml`:
+`.compliance.yml` carries two optional fields for path scope:
 
 ```yaml
 validated_paths:
