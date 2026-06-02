@@ -39,8 +39,8 @@ into the org automation.
 | `test` | Run the automated test suite; fail on any failure | test results | all |
 | `docs` | Generate API / user documentation | docs site | all |
 | `version` | Compute and stamp the version; **pin-able via an env var** | version string | all |
-| `package` | Produce the distributable — a **container image** for hosted apps, or a nupkg/zip otherwise | image ref **or** package path | all |
-| `publish:registry` | Push the package/image to its registry (GHCR / NuGet) | pushed ref including **digest** | all |
+| `package` | Produce the distributable — **all** of the repo's container images for hosted apps (one per deployable component), or a nupkg/zip otherwise | image ref(s) **or** package path | all |
+| `publish:registry` | Push the package / **each** image to its registry (GHCR / NuGet) | pushed ref(s) including **digest** | all |
 | `deploy:staging` | Make the staging environment run the new version | — | all |
 | `verify:staging` | Automated smoke / health checks on staging | pass/fail | all |
 | `functional-tests` | E2E / functional suite (staging or sidecar) | results | all |
@@ -77,8 +77,8 @@ the production server only **pulls** it.
 **CI (a hardened runner with an OIDC identity)** runs the targets that produce
 the released, attested artifact:
 
-- `build`, `package`, `publish:registry` — build and push the image so build
-  provenance attests the image that actually runs.
+- `build`, `package`, `publish:registry` — build and push **each component
+  image** so build provenance attests the images that actually run.
 - `validation-docs`, `sbom` — produce the regulated evidence attached to the
   Release.
 

@@ -12,9 +12,11 @@
 ## The question
 
 The [[Release-Process|release process]] and the
-[[Release-Build-Contract|build-target contract]] both assume **one repo →
-one build → one container image → one Release**. Real systems often span
-several repos. The motivating example:
+[[Release-Build-Contract|build-target contract]] assume **one repo → one build →
+one Release**, where that single repo may produce **one or more component
+images** (a UI host and an API, an app and its docs) published together and
+deployed atomically. That covers most apps. Real systems sometimes span
+several *repos*. The motivating example:
 
 - **`ui`** — the front end (deployable)
 - **`api`** — the back end (deployable)

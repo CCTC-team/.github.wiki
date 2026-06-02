@@ -8,9 +8,10 @@ in the `.github` repo; this page is the wiki orientation and tracks it.
 
 The model has one governing principle: **production accepts no inbound
 connection.** Nothing — no laptop, no CI runner — pushes to or SSHes into a
-production server. Instead, CI builds and **signs a container image**, pushes it
-to GHCR by immutable `sha256` digest, and an agent *on the server* pulls it. The
-server only ever makes **outbound** calls to GitHub and the container registry.
+production server. Instead, CI builds and **signs the repo's container image(s)**
+— one per deployable component (e.g. a Blazor host *and* its F# API) — pushes
+each to GHCR by immutable `sha256` digest, and an agent *on the server* pulls
+them. The server only ever makes **outbound** calls to GitHub and the registry.
 
 CCTC already has the *development* half of a defensible regulated SDLC:
 the [[Regulatory-Tier-Property|Regulatory-Tier-Property]] that classifies
