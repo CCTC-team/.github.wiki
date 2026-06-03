@@ -86,7 +86,7 @@ set rather than an arbitrary commit range.
 ```mermaid
 flowchart LR
     T["Triage"] --> RL["Risk linked"] --> RD["Requirement defined"] --> DV["In development"] --> CR["Code review"] --> VV["V&V tests pass"] --> UA["👤 User acceptance<br/>(feature-level)"] --> QA["👤 QA approved<br/>(feature-level)"] --> REL["Released"]
-    class QA,REL relhi
+    class UA,QA,REL relhi
     classDef relhi fill:#dfe9ff,stroke:#3b6ea5,stroke-width:2px,color:#3b6ea5
 ```
 
