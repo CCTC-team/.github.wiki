@@ -346,18 +346,31 @@ audit-trailed visibility across the whole regulated estate.
 A release-cutting repo also needs access to the org secret **`QA_ORG_READ_TOKEN`**
 — the org-read token the authorisation workflow uses to verify `qa-approvers`
 membership server-side (the default `GITHUB_TOKEN` cannot read org teams). It is
-shared org-wide, so onboarding only grants the existing secret to the new repo:
+shared org-wide, so onboarding only grants the existing secret to the new repo.
 
-```bash
-# Re-run with the FULL repo list — --repos replaces the access set.
-gh secret set QA_ORG_READ_TOKEN --org CCTC-team --visibility selected \
-  --repos CCTC-team/the-repo   # include every regulated release-cutting repo
-```
+**This is a standing, recurring control.** The secret's *Selected repositories*
+list is the authoritative set of regulated release-cutting repos, and it must be
+extended **every time a new repo enters the regulatory tier** — it does not
+inherit or self-update. Miss it and the new repo's every `/approve` resolves to a
+non-member, so its gated releases can never publish.
+
+Grant it either way — **but mind the difference**:
+
+- **UI** (Org → Settings → Secrets and variables → Actions → `QA_ORG_READ_TOKEN`
+  → Repository access → *Selected repositories*): the picker **adds** the new
+  repo to the existing list. Tick the new repo and save.
+- **CLI**: `--repos` **replaces** the whole access set, so you must pass the
+  **full** list of every release-cutting repo, not just the new one:
+
+  ```bash
+  # --repos REPLACES the access set — list every regulated release-cutting repo.
+  gh secret set QA_ORG_READ_TOKEN --org CCTC-team --visibility selected \
+    --repos CCTC-team/the-repo,CCTC-team/TrialView   # the complete set
+  ```
 
 The `release-authorize` caller (`.github/workflows/release-authorize.yml`) that
 consumes it is stubbed automatically by the compliance-drift workflow — nothing
-per-repo to author. Miss the secret grant and every `/approve` resolves to a
-non-member, so a gated release can never publish. Full provisioning:
+per-repo to author. Full provisioning:
 [`docs/release-authorisation-token-setup.md`](https://github.com/CCTC-team/.github/blob/main/docs/release-authorisation-token-setup.md).
 
 ## What does **not** need doing during onboarding
