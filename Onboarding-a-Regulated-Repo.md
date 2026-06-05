@@ -311,6 +311,35 @@ key serves every regulated repo):
 
 Full key setup and rotation: [`docs/release-signing-setup.md`](https://github.com/CCTC-team/.github/blob/main/docs/release-signing-setup.md).
 
+## Step 10 — Grant the QA-approver team **Read** on the repo
+
+Every repo in regulatory scope grants the standing org team **`qa-approvers`**
+**Read** access — and *only* Read:
+
+```bash
+gh api -X PUT orgs/CCTC-team/teams/qa-approvers/repos/CCTC-team/the-repo \
+  -f permission=pull          # "pull" == Read
+```
+
+Why this is an onboarding step, and why Read:
+
+- **`qa-approvers` is the QA sign-off role** across the regulated estate — the
+  same role that signs the board's `QA approved` status and, for repos that cut
+  releases, is the **required reviewer** on the `production` Environment (see
+  [[Release-Process]] and
+  [`docs/release-authorisation.md`](https://github.com/CCTC-team/.github/blob/main/docs/release-authorisation.md)).
+  GitHub will only let a team be a `production` reviewer once it has at least Read
+  on the repo, so granting it at onboarding means the gate is wireable the moment
+  the repo cuts its first release — no scramble later.
+- **Read, never Write.** A release approver must not be able to change the
+  artifact they authorise. Write would let them push code, merge PRs, or edit the
+  release workflow — destroying the independence the QA gate exists to provide
+  (segregation of duties, ICH E6(R3) §3.16). Read is all GitHub requires for the
+  approval, and is the access ceiling for this team on every regulated repo.
+
+Repos that never cut releases still grant the Read so the QA role has consistent,
+audit-trailed visibility across the whole regulated estate.
+
 ## What does **not** need doing during onboarding
 
 - **Labels** — already pushed by the nightly label-sync workflow.
