@@ -186,7 +186,7 @@ Release assets; the evidence below is attached to or recorded on the Release.
 | Artifact | What it is | Clause it answers |
 | --- | --- | --- |
 | **Image digest(s)** (`ghcr.io/…@sha256:…`, one per component) | The exact, immutable artifact(s) that run | ICH E6(R3) §4.3.4 (validated state is the thing deployed); ALCOA+ *Original* |
-| **Build provenance attestation** (per image) | Keyless, OIDC-bound, transparency-logged proof each image was built by the release workflow | ICH E6(R3) §4.3.5 (controlled release); ALCOA+ *Attributable* |
+| **Build provenance attestation** (per image) | Keyless, OIDC-bound proof each image was built by the release workflow (a private repo uses GitHub's Sigstore instance — no public transparency log) | ICH E6(R3) §4.3.5 (controlled release); ALCOA+ *Attributable* |
 | **SBOM + its attestation** (per image) | CycloneDX bill of materials, signed, one per image | Cyber Essentials / supply-chain; dependency vulnerability posture |
 | **Validation report** | CtQ → URS → V&V → acceptance → QA summary for the milestone | ICH E6(R3) §4.3.4 (validation evidence) |
 | **CtQ traceability matrix** | CtQ factor (FRM129) ref + tier → Risk → Requirement → `.feature` → acceptance/QA approver, read from `.compliance.yml` | ICH E6(R3) Principle 6 (CtQ); ALCOA+ *Complete* |
@@ -198,6 +198,16 @@ Release assets; the evidence below is attached to or recorded on the Release.
 are on the **GitHub Release**; the formal re-authenticated e-signature of record
 is in the application's signature flow or the CTU QMS/eTMF (see
 [[#release-authorisation|Release authorisation]]).
+
+> **Prerequisite — GitHub Enterprise Cloud for private-repo attestations.**
+> Persisting the build-provenance and SBOM attestations for a **private** repo
+> requires **GitHub Enterprise Cloud**; Free/Pro/Team cover public repos only. On
+> a non-GHEC org the attest step fails with *"Feature not available for the
+> organization"*. The reusable workflow **tolerates** this in `evaluate` mode
+> (warns, still cuts the draft) but treats it as **fatal in `active`** — without
+> provenance the pull-agent refuses to deploy the digest. Until the org is on
+> GHEC, regulated repos can run dry-run drafts but **cannot publish an attested
+> production Release**.
 
 Long-term (25-year) retention is a records-management process the CTU's QMS
 owns; these Release assets and the GHCR image are the *inputs* to that archive
