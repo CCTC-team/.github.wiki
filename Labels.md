@@ -31,6 +31,7 @@ description}`:
 | `documentation` | `0075ca` | Documentation improvement |
 | `process-violation` | `b60205` | Skipped a required step in the regulated-feature lifecycle. Applied by the project-board enforcement subsystem. See [[Project-Board-Enforcement]]. |
 | `process-override:approved` | `fbca04` | Applied by an org admin to authorise a **single** bypass of the lifecycle gate. The handler removes the label after honouring it. See [[Project-Board-Enforcement]]. |
+| `release-authorisation` | `1d76db` | Marks the machine-generated release-authorisation control issue the release workflow opens for a gated active release. A non-author `qa-approvers` member comments `/approve` or `/deny` on it to gate publication. See [[Release-Process]]. |
 
 The colour palette is deliberate: severity scale uses traffic-light
 colours; `compliance` (purple) is visually distinct from `security`

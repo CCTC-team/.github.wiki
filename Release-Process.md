@@ -102,8 +102,7 @@ flowchart LR
 > URS) — deliberately **not** called PQ, because a Performance Qualification can
 > only be performed once the release candidate is built. The release-level
 > Performance Qualification — the human review of the assembled, built version
-> on a qualified environment — happens at the `production` Environment
-> authorisation gate (below). A feature can be `QA approved` on the board long
+> on a qualified environment — happens at the release-authorisation gate (below). A feature can be `QA approved` on the board long
 > before its milestone is built and qualified for release.
 
 ## End-to-end flow — the pull-agent model
@@ -120,11 +119,11 @@ flowchart TB
 
     subgraph CI["CI — reusable release.yml (hardened runner, OIDC identity)"]
         direction TB
-        C0["gate on regulatory_tier"] --> C1["check build-target contract"] --> C2["verify the tag is signed"] --> C3["build → package (OCI image(s),<br/>one per component) → publish:registry (GHCR, by digest)"] --> C4["sbom (one per image) → grype vuln-scan"] --> C5["sign the release manifest<br/>(tag → per-component digest)"] --> C6["validation-docs → SHA256SUMS<br/>→ milestone-scoped notes + CtQ matrix"] --> C7["gh release create:<br/>evaluate ⇒ DRAFT · active ⇒ PUBLISHED (gated)"]
+        C0["gate on regulatory_tier"] --> C1["check build-target contract"] --> C2["verify the tag is signed"] --> C3["build → package (OCI image(s),<br/>one per component) → publish:registry (GHCR, by digest)"] --> C4["sbom (one per image) → grype vuln-scan"] --> C5["sign the release manifest<br/>(tag → per-component digest)"] --> C6["validation-docs → SHA256SUMS<br/>→ milestone-scoped notes + CtQ matrix"] --> C7["gh release create:<br/>evaluate ⇒ DRAFT · active+approvers_team ⇒ DRAFT+issue · active ⇒ PUBLISHED"]
     end
 
     C7 == "image pushed by digest" ==> GHCR[("GHCR<br/>ghcr.io/…@sha256:…<br/>(signed manifest + SBOMs on the Release)")]
-    C7 --> GATE{{"👤 production Environment approval<br/>QA-approver group · bound to the image digest"}}
+    C7 --> GATE{{"👤 ChatOps /approve on the authorisation issue<br/>non-author qa-approvers member · bound to the image digest"}}
     GATE --> AG
 
     subgraph AG["On-server pull-agent (designed model — not yet built)"]
@@ -160,22 +159,26 @@ The load-bearing features:
   **Original**: the bytes signed are the bytes shipped.) GitHub attestations are
   **not** used — they need GitHub Enterprise Cloud; see the risk assessment linked
   below.
-- **The authorisation gate is a `production` GitHub Environment approval.** When
-  `environment: production` is set, a dedicated approval-gate job holds the run on
-  the QA-approver group's required reviewers before the publish job runs; GitHub
-  records **who**, **when** (UTC), and binds
-  the run to the exact **image digest**. This aligns with the board's
+- **The authorisation gate is a ChatOps `/approve`.** GitHub Environment required
+  reviewers are an Enterprise feature for private repos and this org is on Team, so
+  the gate is built from issue comments instead. When `approvers_team` is set on an
+  `active` release, the build cuts a **draft** and opens a digest-bound
+  authorisation issue; a separate `issue_comment` run publishes the draft when a
+  `qa-approvers` member who is **not** the release author comments `/approve`,
+  recording **who**, **when** (UTC, from the comment), bound to the exact **image
+  digest(s)** in the issue record. This aligns with the board's
   **`QA approved → Released`** transition and fires only after *both* `User
   acceptance` (feature-level sign-off in a dev/test environment) and `QA
   approved` (independent QA). The formal Performance Qualification is performed
-  on the built release candidate at this gate. The Environment approval is the
-  gate and the *technical* evidence, but **not** a full electronic signature on
-  its own — see [[#release-authorisation|Release authorisation]].
+  on the built release candidate at this gate. The `/approve` is the gate and the
+  *technical* evidence, but **not** a full electronic signature on its own — see
+  [[#release-authorisation|Release authorisation]].
 - **Evaluate → active rollout.** In `evaluate` mode the workflow cuts a **draft**
   Release with the full artifact set; the agent **ignores drafts**, so nothing
-  auto-deploys. In `active` mode it cuts a **published**, gated Release and fails
-  on critical/high vulnerabilities; the agent deploys the verified digest. See
-  [[#rollout-evaluate--active|Rollout]] below.
+  auto-deploys. In `active` mode it fails on critical/high vulnerabilities and
+  cuts a **published** Release — or, with `approvers_team` set, a **draft** plus
+  an authorisation issue that publishes on `/approve`; the agent then deploys the
+  verified digest. See [[#rollout-evaluate--active|Rollout]] below.
 
 ## What every regulated Release carries
 
@@ -193,7 +196,7 @@ not as Release assets; the evidence below is attached to or recorded on the Rele
 | **Validation report** | CtQ → URS → V&V → acceptance → QA summary for the milestone | ICH E6(R3) §4.3.4 (validation evidence) |
 | **CtQ traceability matrix** | CtQ factor (FRM129) ref + tier → Risk → Requirement → `.feature` → acceptance/QA approver, read from `.compliance.yml` | ICH E6(R3) Principle 6 (CtQ); ALCOA+ *Complete* |
 | **`SHA256SUMS`** | Checksums over the attached file assets | ALCOA+ *Accurate*, tamper evidence |
-| **Release authorisation record** | Approver identity + UTC + image digest, from the Environment approval | ICH E6(R3) §4.3.5; ALCOA+ *Contemporaneous*, *Attributable* |
+| **Release authorisation record** | Approver identity + UTC + image digest, from the `/approve` on the authorisation issue | ICH E6(R3) §4.3.5; ALCOA+ *Contemporaneous*, *Attributable* |
 
 **Inspector "where is X" shortcut:** the images are in **GHCR** (by digest); the
 signed release manifest, validation report, SBOM, checksums, notes and
@@ -215,20 +218,26 @@ export. GitHub and GHCR are the working store, **not** the archive of record.
 
 ## Release authorisation
 
-Production authorisation is a **`production` GitHub Environment approval** by the
-QA-approver group, bound to the image digest. It is **the gate and the technical
-evidence** — Attributable (the reviewer's GitHub identity), Contemporaneous
-(timestamped server-side in UTC), and Version-bound (the immutable `sha256`
-digest *is* the record-version hash that ICH E6(R3) e-signatures require).
+Production authorisation is a **ChatOps `/approve`** by a `qa-approvers` member who
+is **not** the release author, bound to the image digest carried in the
+authorisation issue. (A GitHub `production` Environment with required reviewers —
+the obvious mechanism — is an Enterprise feature for private repos; this org is on
+Team, so the gate is built from issue comments instead, the same way attestations
+were replaced by the signed manifest. Membership is verified server-side with an
+org-read token; the comment carries no authority by itself.) It is **the gate and
+the technical evidence** — Attributable (the member's GitHub identity),
+Contemporaneous (timestamped server-side in UTC from the comment), and
+Version-bound (the immutable `sha256` digest *is* the record-version hash that ICH
+E6(R3) e-signatures require).
 
-It is **not, by itself, the org electronic signature of record**: a GitHub
-Environment approval does **not** force re-authentication at the point of
-signing (an active session suffices), so that requirement is unmet. The formal
-electronic signature of record — re-authentication + explicit meaning + signer
-identity *and role* + binding to the released digest — is captured **outside**
-the GitHub approval, in the application's own signature flow or the CTU
-QMS/eTMF, **referencing the release image digest**. So the formal signature and
-the technical gate point at the same immutable artifact.
+It is **not, by itself, the org electronic signature of record**: an issue-comment
+approval does **not** force re-authentication at the point of signing (an active
+session suffices), so that requirement is unmet. The formal electronic signature
+of record — re-authentication + explicit meaning + signer identity *and role* +
+binding to the released digest — is captured **outside** the GitHub approval, in
+the application's own signature flow or the CTU QMS/eTMF, **referencing the
+release image digest**. So the formal signature and the technical gate point at
+the same immutable artifact.
 
 This residual gap is documented and accepted, not hidden. The full mapping of
 the six e-signature requirements to what GitHub satisfies versus what the
@@ -271,8 +280,9 @@ the board checks it flips by a different mechanism: the caller workflow's
 
 **`active`** (after a clean evaluate cycle):
 
-- The workflow cuts a **published** Release. If `environment: production` is set,
-  publication blocks on the `production` Environment's required reviewers.
+- The workflow cuts a **published** Release. If `approvers_team` is set, it
+  instead cuts a **draft** and opens a digest-bound authorisation issue;
+  publication waits for a `/approve` from a non-author member of that team.
 - The vulnerability scan **fails** the release on any critical/high finding, and
   (as in `evaluate`) also fails closed if the scan does not complete.
 - The pull-agent sees the published, approved Release, verifies its **signed

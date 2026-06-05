@@ -10,7 +10,7 @@ against any repo that has drifted.
 squashed out of existence on merge — keep the merge commit, or use a
 squash strategy that preserves an inspectable record.
 
-## The seven things every regulated repo must carry
+## The scaffold every regulated repo must carry
 
 1. `.github/compliance.schema.json` — byte-identical to the canonical
    `compliance.schema.json` at the root of this repo
@@ -27,7 +27,11 @@ squash strategy that preserves an inspectable record.
 8. `.github/release.yml` — release-notes auto-categorisation config
 9. `.github/workflows/release.yml` — release caller pointing at
    `release.yml@main` (see [[Release-Process]])
-10. `.github/release-targets.yml` — build-target manifest, stubbed from
+10. `.github/workflows/release-authorize.yml` — release-authorisation caller
+    pointing at `release-authorize.yml@main`; publishes a gated draft release
+    on a `/approve` from a non-author `qa-approvers` member, and needs the
+    `QA_ORG_READ_TOKEN` secret (see [[Release-Process]])
+11. `.github/release-targets.yml` — build-target manifest, stubbed from
     the worked example and TODO-flagged (see [[Release-Build-Contract]])
 
 How drift treats each:
@@ -42,8 +46,9 @@ How drift treats each:
 | 6 | `gxp-traceability.yml` caller | **Stubbed when missing**, never overwritten — preserves a repo's flip to `active` |
 | 7 | `project-card-promote.yml` caller | **Stubbed when missing**, never overwritten — repo may customise inputs. Reads `vars.LIFECYCLE_PROJECT_NUMBER` and no-ops if unset (which is the safe default for repos not yet mapped to a board). |
 | 8 | `.github/release.yml` notes config | **Stubbed when missing**, never overwritten — repos tune their changelog categories |
-| 9 | `release.yml` caller | **Stubbed when missing**, never overwritten — repos tune `enforcement`/`environment` locally |
-| 10 | `release-targets.yml` manifest | **Stubbed when missing** from the worked example, never overwritten — TODO-flagged for the owner to fill in their build commands and image refs |
+| 9 | `release.yml` caller | **Stubbed when missing**, never overwritten — repos tune `enforcement`/`approvers_team` locally |
+| 10 | `release-authorize.yml` caller | **Stubbed when missing**, never overwritten — publishes a gated draft release on a non-author `/approve`; needs the `QA_ORG_READ_TOKEN` secret |
+| 11 | `release-targets.yml` manifest | **Stubbed when missing** from the worked example, never overwritten — TODO-flagged for the owner to fill in their build commands and image refs |
 
 ## Triggers
 
@@ -100,6 +105,7 @@ files exist in the workflow's checkout of this repo:
 - `templates/compliance/project-card-promote-caller.yml`
 - `templates/compliance/release.yml`
 - `templates/compliance/release-caller.yml`
+- `templates/compliance/release-authorize-caller.yml`
 - `templates/compliance/release-targets.yml.example`
 - `templates/compliance/README-banner.md`
 - `templates/compliance/CONTRIBUTING-regulated.md`

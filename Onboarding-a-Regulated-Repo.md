@@ -325,20 +325,40 @@ Why this is an onboarding step, and why Read:
 
 - **`qa-approvers` is the QA sign-off role** across the regulated estate — the
   same role that signs the board's `QA approved` status and, for repos that cut
-  releases, is the **required reviewer** on the `production` Environment (see
-  [[Release-Process]] and
+  releases, **authorises production publication** by commenting `/approve` on the
+  digest-bound authorisation issue (the Team-compatible ChatOps gate that replaces
+  an Enterprise-only `production` Environment approval — see [[Release-Process]] and
   [`docs/release-authorisation.md`](https://github.com/CCTC-team/.github/blob/main/docs/release-authorisation.md)).
-  GitHub will only let a team be a `production` reviewer once it has at least Read
-  on the repo, so granting it at onboarding means the gate is wireable the moment
-  the repo cuts its first release — no scramble later.
+  Granting Read at onboarding means the gate is wireable the moment the repo cuts
+  its first release — no scramble later.
 - **Read, never Write.** A release approver must not be able to change the
   artifact they authorise. Write would let them push code, merge PRs, or edit the
   release workflow — destroying the independence the QA gate exists to provide
-  (segregation of duties, ICH E6(R3) §3.16). Read is all GitHub requires for the
-  approval, and is the access ceiling for this team on every regulated repo.
+  (segregation of duties, ICH E6(R3) §3.16). Commenting `/approve` on an issue
+  needs only Read, which is the access ceiling for this team on every regulated
+  repo.
 
 Repos that never cut releases still grant the Read so the QA role has consistent,
 audit-trailed visibility across the whole regulated estate.
+
+### Step 10b — Grant the repo access to the `QA_ORG_READ_TOKEN` secret
+
+A release-cutting repo also needs access to the org secret **`QA_ORG_READ_TOKEN`**
+— the org-read token the authorisation workflow uses to verify `qa-approvers`
+membership server-side (the default `GITHUB_TOKEN` cannot read org teams). It is
+shared org-wide, so onboarding only grants the existing secret to the new repo:
+
+```bash
+# Re-run with the FULL repo list — --repos replaces the access set.
+gh secret set QA_ORG_READ_TOKEN --org CCTC-team --visibility selected \
+  --repos CCTC-team/the-repo   # include every regulated release-cutting repo
+```
+
+The `release-authorize` caller (`.github/workflows/release-authorize.yml`) that
+consumes it is stubbed automatically by the compliance-drift workflow — nothing
+per-repo to author. Miss the secret grant and every `/approve` resolves to a
+non-member, so a gated release can never publish. Full provisioning:
+[`docs/release-authorisation-token-setup.md`](https://github.com/CCTC-team/.github/blob/main/docs/release-authorisation-token-setup.md).
 
 ## What does **not** need doing during onboarding
 
