@@ -47,7 +47,7 @@ private) that does not define its own equivalent. See
 | `.github/workflows/project-enforcement.yml` | 5-minute poller that diffs each regulated lifecycle board against a snapshot on the `_project-state` branch and dispatches each card change to the checks under `scripts/project_enforcement/`. See [[Project-Board-Enforcement]]. |
 | `.github/workflows/project-card-promote.yml` | **Reusable** PR-driven forward-only promoter (`Code review` / `V&V tests pass`). Callers live in regulated repos. See [[Project-Board-Enforcement]]. |
 | `.github/workflows/project-audit.yml` | Nightly (02:00 UTC) sweep that maintains a rolling `Project enforcement drift` issue per board and discovers unmonitored lifecycle clones. See [[Project-Board-Enforcement]]. |
-| `.github/workflows/release.yml` | **Reusable** release workflow: builds + signs the repo's container image(s) — one per component — pushes each to GHCR by digest, attests provenance + SBOM per image (matrix), and cuts a Release with the validation evidence. Opt-in via caller. See [[Release-Process]] and [[Release-Build-Contract]]. |
+| `.github/workflows/release.yml` | **Reusable** release workflow: builds the repo's container image(s) — one per component — pushes each to GHCR by digest, generates an SBOM per image, signs a release manifest over the digests, and cuts a Release with the validation evidence. Opt-in via caller. See [[Release-Process]] and [[Release-Build-Contract]]. |
 
 All nine workflows run on `ubuntu-latest` GitHub-hosted runners.
 
