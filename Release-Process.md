@@ -159,8 +159,9 @@ The load-bearing features:
   before pulling — an image built by anything other than this workflow fails
   verification. (ALCOA+ **Original**: the bytes attested are the bytes shipped.)
 - **The authorisation gate is a `production` GitHub Environment approval.** When
-  `environment: production` is set, the publish job blocks on the QA-approver
-  group's required reviewers; GitHub records **who**, **when** (UTC), and binds
+  `environment: production` is set, a dedicated approval-gate job holds the run on
+  the QA-approver group's required reviewers before the publish job runs; GitHub
+  records **who**, **when** (UTC), and binds
   the run to the exact **image digest**. This aligns with the board's
   **`QA approved → Released`** transition and fires only after *both* `User
   acceptance` (feature-level sign-off in a dev/test environment) and `QA
