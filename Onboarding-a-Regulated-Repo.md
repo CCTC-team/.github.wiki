@@ -294,6 +294,23 @@ rejected at `git push` time and the developer experience is
   ```
   Should print `true`.
 
+## Step 9 — Grant the repo access to the release-signing key (repos that cut releases)
+
+A regulated repo that ships a deployable artifact runs the org release
+workflow, which **signs the release manifest** with the org signing key
+(secret `RELEASE_SIGNING_KEY`). That secret is scoped to *selected*
+repositories, so a newly onboarded repo must be **added to its repository
+access list** — there is no new key and no `allowed_signers` change (one
+key serves every regulated repo):
+
+- **Org → Settings → Secrets and variables → Actions → `RELEASE_SIGNING_KEY`
+  → Repository access → add the new repo.** (The release caller, pushed by
+  drift, already passes the secret through — nothing per-repo to author.)
+- Miss this and the repo's first `active` release fails at the signing step
+  (an `evaluate` dry-run only warns and leaves the manifest unsigned).
+
+Full key setup and rotation: [`docs/release-signing-setup.md`](https://github.com/CCTC-team/.github/blob/main/docs/release-signing-setup.md).
+
 ## What does **not** need doing during onboarding
 
 - **Labels** — already pushed by the nightly label-sync workflow.

@@ -120,16 +120,16 @@ flowchart TB
 
     subgraph CI["CI — reusable release.yml (hardened runner, OIDC identity)"]
         direction TB
-        C0["gate on regulatory_tier"] --> C1["check build-target contract"] --> C2["verify the tag is signed"] --> C3["build → package (OCI image(s),<br/>one per component) → publish:registry (GHCR, by digest)"] --> C4["sbom (one per image) → grype vuln-scan"] --> C5["attest provenance + SBOM<br/>OVER EACH image digest (matrix)"] --> C6["validation-docs → SHA256SUMS<br/>→ milestone-scoped notes + CtQ matrix"] --> C7["gh release create:<br/>evaluate ⇒ DRAFT · active ⇒ PUBLISHED (gated)"]
+        C0["gate on regulatory_tier"] --> C1["check build-target contract"] --> C2["verify the tag is signed"] --> C3["build → package (OCI image(s),<br/>one per component) → publish:registry (GHCR, by digest)"] --> C4["sbom (one per image) → grype vuln-scan"] --> C5["sign the release manifest<br/>(tag → per-component digest)"] --> C6["validation-docs → SHA256SUMS<br/>→ milestone-scoped notes + CtQ matrix"] --> C7["gh release create:<br/>evaluate ⇒ DRAFT · active ⇒ PUBLISHED (gated)"]
     end
 
-    C7 == "image pushed by digest" ==> GHCR[("GHCR<br/>ghcr.io/…@sha256:…<br/>+ provenance + SBOM attestations")]
+    C7 == "image pushed by digest" ==> GHCR[("GHCR<br/>ghcr.io/…@sha256:…<br/>(signed manifest + SBOMs on the Release)")]
     C7 --> GATE{{"👤 production Environment approval<br/>QA-approver group · bound to the image digest"}}
     GATE --> AG
 
     subgraph AG["On-server pull-agent (designed model — not yet built)"]
         direction TB
-        P0["poll for the approved, PUBLISHED Release"] --> P1["gh attestation verify image@digest<br/>--signer-workflow …/release.yml"] --> P2["pull image BY DIGEST"] --> P3["docker compose up -d --no-deps<br/>→ verify:production"] --> P4["append audit-log line<br/>(prior digest, new digest, verification, boot)"]
+        P0["poll for the approved, PUBLISHED Release"] --> P1["ssh-keygen -Y verify the<br/>signed release manifest"] --> P2["pull image BY DIGEST"] --> P3["docker compose up -d --no-deps<br/>→ verify:production"] --> P4["append audit-log line<br/>(prior digest, new digest, verification, boot)"]
     end
 
     GHCR -. "agent pulls outbound · no inbound into production" .-> P2
@@ -140,7 +140,7 @@ flowchart TB
 
 > **No arrow points *into* production.** The agent makes only **outbound** calls
 > to GitHub and GHCR. The image digest is the "same bytes" guarantee — the exact
-> immutable artifact CI built, attested, and the agent verifies and runs.
+> immutable artifact CI built and signed into the manifest, and the agent verifies and runs.
 
 The load-bearing features:
 
@@ -148,16 +148,18 @@ The load-bearing features:
   split between **CI targets** (`build`, `package`, `publish:registry`,
   `validation-docs`, `sbom`) and **agent targets** (`deploy:*`, `verify:*`) is
   the heart of the model. The trustworthy image is built once in a hardened
-  runner with an OIDC identity, attested, and pushed to GHCR by digest. Building
-  on the server would mean provenance covered a build bundle rather than the
-  running image. See [[Release-Build-Contract]].
+  runner with an OIDC identity and pushed to GHCR by digest, with the digests
+  recorded in a signed manifest. Building on the server would put the signature
+  over a build bundle rather than the running image. See [[Release-Build-Contract]].
 - **The same bytes, by digest.** The image deployed is referenced by its
-  immutable `sha256` digest. The build-provenance and SBOM attestations are
-  **over that digest**. The agent verifies the keyless attestation against the
-  release workflow's signer identity
-  (`gh attestation verify <image>@<digest> --signer-workflow CCTC-team/.github/.github/workflows/release.yml`)
-  before pulling — an image built by anything other than this workflow fails
-  verification. (ALCOA+ **Original**: the bytes attested are the bytes shipped.)
+  immutable `sha256` digest. Those digests are carried in the **SSH-signed release
+  manifest**. The agent verifies the manifest signature against its
+  `allowed_signers`
+  (`ssh-keygen -Y verify -I release@cctc-team -n cctc-release …`) before pulling —
+  a manifest not signed by the org release key fails verification. (ALCOA+
+  **Original**: the bytes signed are the bytes shipped.) GitHub attestations are
+  **not** used — they need GitHub Enterprise Cloud; see the risk assessment linked
+  below.
 - **The authorisation gate is a `production` GitHub Environment approval.** When
   `environment: production` is set, a dedicated approval-gate job holds the run on
   the QA-approver group's required reviewers before the publish job runs; GitHub
@@ -179,35 +181,33 @@ The load-bearing features:
 
 Each published regulated Release is the inspector-facing record. A repo ships
 **one or more component images** (e.g. a Blazor host *and* an F# API); each is
-listed by digest, attested, and SBOM'd independently, and the agent deploys the
-set atomically. The **images live in GHCR** (referenced by digest), not as
-Release assets; the evidence below is attached to or recorded on the Release.
+listed by digest in the signed manifest and SBOM'd independently, and the agent
+deploys the set atomically. The **images live in GHCR** (referenced by digest),
+not as Release assets; the evidence below is attached to or recorded on the Release.
 
 | Artifact | What it is | Clause it answers |
 | --- | --- | --- |
 | **Image digest(s)** (`ghcr.io/…@sha256:…`, one per component) | The exact, immutable artifact(s) that run | ICH E6(R3) §4.3.4 (validated state is the thing deployed); ALCOA+ *Original* |
-| **Build provenance attestation** (per image) | Keyless, OIDC-bound proof each image was built by the release workflow (a private repo uses GitHub's Sigstore instance — no public transparency log) | ICH E6(R3) §4.3.5 (controlled release); ALCOA+ *Attributable* |
-| **SBOM + its attestation** (per image) | CycloneDX bill of materials, signed, one per image | Cyber Essentials / supply-chain; dependency vulnerability posture |
+| **Signed release manifest** (one per release) | The `tag → per-component digest` map, SSH-signed by the org release-signing key; the agent verifies it against `allowed_signers` before deploying | ICH E6(R3) §4.3.5 (controlled release); ALCOA+ *Attributable* |
+| **SBOM** (per image) | CycloneDX bill of materials, one per image, attached to the Release and checksummed | Cyber Essentials / supply-chain; dependency vulnerability posture |
 | **Validation report** | CtQ → URS → V&V → acceptance → QA summary for the milestone | ICH E6(R3) §4.3.4 (validation evidence) |
 | **CtQ traceability matrix** | CtQ factor (FRM129) ref + tier → Risk → Requirement → `.feature` → acceptance/QA approver, read from `.compliance.yml` | ICH E6(R3) Principle 6 (CtQ); ALCOA+ *Complete* |
 | **`SHA256SUMS`** | Checksums over the attached file assets | ALCOA+ *Accurate*, tamper evidence |
 | **Release authorisation record** | Approver identity + UTC + image digest, from the Environment approval | ICH E6(R3) §4.3.5; ALCOA+ *Contemporaneous*, *Attributable* |
 
-**Inspector "where is X" shortcut:** the image and its provenance are in
-**GHCR**; the validation report, SBOM, checksums, notes and authorisation block
-are on the **GitHub Release**; the formal re-authenticated e-signature of record
-is in the application's signature flow or the CTU QMS/eTMF (see
-[[#release-authorisation|Release authorisation]]).
+**Inspector "where is X" shortcut:** the images are in **GHCR** (by digest); the
+signed release manifest, validation report, SBOM, checksums, notes and
+authorisation block are on the **GitHub Release**; the formal re-authenticated
+e-signature of record is in the application's signature flow or the CTU QMS/eTMF
+(see [[#release-authorisation|Release authorisation]]).
 
-> **Prerequisite — GitHub Enterprise Cloud for private-repo attestations.**
-> Persisting the build-provenance and SBOM attestations for a **private** repo
-> requires **GitHub Enterprise Cloud**; Free/Pro/Team cover public repos only. On
-> a non-GHEC org the attest step fails with *"Feature not available for the
-> organization"*. The reusable workflow **tolerates** this in `evaluate` mode
-> (warns, still cuts the draft) but treats it as **fatal in `active`** — without
-> provenance the pull-agent refuses to deploy the digest. Until the org is on
-> GHEC, regulated repos can run dry-run drafts but **cannot publish an attested
-> production Release**.
+> **Why no GitHub attestation.** GitHub artifact attestations are deliberately
+> **not** used: persisting them for a private repo requires GitHub Enterprise
+> Cloud, which this org does not hold. Origin is instead proven by the **SSH-signed
+> release manifest** (org signing key, verified by the agent against
+> `allowed_signers`) plus content-addressed digests — equivalent origin + integrity
+> with no licence. See the risk assessment and key setup in CCTC-team/.github
+> `docs/release-provenance-risk-assessment.md` / `docs/release-signing-setup.md`.
 
 Long-term (25-year) retention is a records-management process the CTU's QMS
 owns; these Release assets and the GHCR image are the *inputs* to that archive
@@ -259,7 +259,7 @@ the board checks it flips by a different mechanism: the caller workflow's
 **`evaluate`** (the starting point):
 
 - The release workflow runs end to end and cuts a **draft** Release with the
-  full artifact set — image digest, provenance + SBOM attestations, validation
+  full artifact set — image digest, signed release manifest, SBOM(s), validation
   report, CtQ traceability matrix, `SHA256SUMS`. The team inspects this output
   for real, but nothing is published.
 - The vulnerability scan **warns** on critical/high findings but does not fail.
@@ -271,8 +271,8 @@ the board checks it flips by a different mechanism: the caller workflow's
 - The workflow cuts a **published** Release. If `environment: production` is set,
   publication blocks on the `production` Environment's required reviewers.
 - The vulnerability scan **fails** the release on any critical/high finding.
-- The pull-agent sees the published, approved Release, verifies its attestation
-  against the release workflow's identity, pulls the image **by digest**, and
+- The pull-agent sees the published, approved Release, verifies its **signed
+  release manifest** against `allowed_signers`, pulls the image **by digest**, and
   deploys it — recording the deploy in its append-only audit log.
 
 The hardened `Released` board precondition (a card may reach `Released` only

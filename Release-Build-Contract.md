@@ -75,10 +75,11 @@ The targets split across two actors. This split is the heart of the
 the production server only **pulls** it.
 
 **CI (a hardened runner with an OIDC identity)** runs the targets that produce
-the released, attested artifact:
+the released artifact and the signed manifest over it:
 
 - `build`, `package`, `publish:registry` — build and push **each component
-  image** so build provenance attests the images that actually run.
+  image** by digest; the workflow then signs a manifest over the images that
+  actually run.
 - `validation-docs`, `sbom` — produce the regulated evidence attached to the
   Release.
 
@@ -86,16 +87,16 @@ the released, attested artifact:
 
 - `deploy:staging` / `deploy:production`, `verify:staging` / `verify:production`.
 
-The server never builds the artifact it runs. Building on the server would mean
-provenance covers a build bundle rather than the running image, and re-introduces
-non-determinism. **CI builds and signs; the server verifies and pulls by
-digest.**
+The server never builds the artifact it runs. Building on the server would put
+the signature over a build bundle rather than the running image, and re-introduces
+non-determinism. **CI builds and signs the manifest; the server verifies and pulls
+by digest.**
 
 > The `publish:registry` target **must export each image's pushed `sha256`
 > digest** to `$GITHUB_ENV` under that image's `images.<name>.digest_env`, so the
-> workflow can attest and reference each exact digest. The workflow reads each
-> back, validates it is a real `sha256:…` digest, and attests build provenance +
-> SBOM over each image (one matrix leg per image).
+> workflow can reference each exact digest. The workflow reads each back,
+> validates it is a real `sha256:…` digest, records all of them in the
+> `release-manifest.json`, and SSH-signs that manifest.
 
 ### Multi-component repos
 
@@ -103,8 +104,8 @@ A repo may ship **more than one image** — a UI host and an API, an app and its
 docs, a service and a worker. Each genuinely separate component is its own image
 (one process per container); do **not** merge components into one image to keep
 "one image per repo". The cohesion boundary is the **Release**, not the image:
-**one repo → one version → one Release → N independently-attested images,
-deployed atomically.** Keep co-versioned, co-deployed, jointly-validated
+**one repo → one version → one Release → N digest-pinned images in one signed
+manifest, deployed atomically.** Keep co-versioned, co-deployed, jointly-validated
 components in one repo; split into separate repos only when a component has its
 own consumers and release cadence.
 
