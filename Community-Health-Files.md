@@ -22,9 +22,9 @@ repos in the same org — GitHub's platform rule, not a CCTC choice.)
 
 | Thing | Where it actually lives |
 | --- | --- |
-| **Labels** | `labels.json` synced by workflow — see [[Labels]] |
+| **Labels** | `labels.json` synced by workflow — see [Labels](https://github.com/CCTC-team/compliance-engine/wiki/Labels) |
 | **CODEOWNERS** | Each repo that needs CODEOWNERS must ship its own |
-| **Branch protection / required reviews** | Org-level Rulesets — see [[Branch-Protection-Rulesets]] |
+| **Branch protection / required reviews** | Org-level Rulesets — see [Branch-Protection-Rulesets](https://github.com/CCTC-team/compliance-engine/wiki/Branch-Protection-Rulesets) |
 | **Repo scaffolding** (CI workflows, `.editorconfig`, etc.) | Handled by hand-copying from the closest existing project; no template repos (see deliberate non-decision in `README.md`) |
 
 ## Issue templates
@@ -32,7 +32,7 @@ repos in the same org — GitHub's platform rule, not a CCTC choice.)
 All three forms live under [`.github/ISSUE_TEMPLATE/`](https://github.com/CCTC-team/.github/tree/main/.github/ISSUE_TEMPLATE).
 One of them (`regulated_feature.yml`) is the regulated form that
 populates the Risk ID / Requirement ID lines the
-[[GxP-Traceability-Gate]] enforces — keep it open before opening a
+[GxP-Traceability-Gate](https://github.com/CCTC-team/compliance-engine/wiki/GxP-Traceability-Gate) enforces — keep it open before opening a
 PR against a regulated repo.
 
 ### `bug_report.yml`
@@ -67,7 +67,7 @@ complete.
 ### `regulated_feature.yml` — regulated feature (V&V)
 
 The regulated-feature form for any GxP-regulated repo. **One card =
-one User Requirement**, matching the [[Validation-Project-Template]]
+one User Requirement**, matching the [Validation-Project-Template](https://github.com/CCTC-team/compliance-engine/wiki/Validation-Project-Template)
 convention.
 
 Fields collected:
@@ -87,17 +87,17 @@ Fields collected:
   author, not the test author) confirms the feature meets the URS in
   a development/test environment. This is feature-level acceptance, not
   the formal PQ (which is the release-gate sign-off on the built release
-  candidate; see [[Release-Process]]).
+  candidate; see [Release-Process](https://github.com/CCTC-team/compliance-engine/wiki/Release-Process)).
 - **QA review checklist** — QA (not the code author, not the test
   author, not the acceptance reviewer) confirms the URS → V&V →
   user-acceptance evidence chain is intact and any deviations are documented.
 
 Labels auto-applied: `regulated`, `validation`. The `regulated` label
-is the marker the [[GxP-Traceability-Gate]] looks for on a closing
+is the marker the [GxP-Traceability-Gate](https://github.com/CCTC-team/compliance-engine/wiki/GxP-Traceability-Gate) looks for on a closing
 issue; opening the issue via this template ensures it is set.
 
 After creating the issue, add it to the repo's copy of the
-[[Validation-Project-Template]] and mirror **Risk ID**, **Requirement
+[Validation-Project-Template](https://github.com/CCTC-team/compliance-engine/wiki/Validation-Project-Template) and mirror **Risk ID**, **Requirement
 ID**, **Test Type**, **Critical-to-Quality**, **Acceptance Approver**,
 **Acceptance Signoff Date**, **QA Approver**, **QA Signoff Date**,
 **Deviation Ref** onto the card.
